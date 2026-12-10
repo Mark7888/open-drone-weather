@@ -25,6 +25,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.mark7888.opendroneweather",
       "softwareKeyboardLayoutMode": "pan",
+      "permissions": ["android.permission.ACCESS_COARSE_LOCATION"],
       "blockedPermissions": ["android.permission.ACCESS_FINE_LOCATION"]
     },
     "web": {
