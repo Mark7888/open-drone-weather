@@ -17,7 +17,7 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useWeatherStore } from '../../store/weatherStore';
 import { useDroneStore } from '../../store/droneStore';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -88,18 +88,19 @@ export default function DayDetailScreen() {
     [STRIP_HEIGHT]
   );
 
-  const panGesture = Gesture.Pan()
-    .minDistance(0)
-    .onBegin((e) => {
+  const panGesture = usePanGesture({
+    minDistance: 0,
+    onBegin: (e) => {
       const newY = Math.max(0, Math.min(STRIP_HEIGHT, e.y));
       pointerY.value = newY;
       scheduleOnRN(updatePointerFromY, newY);
-    })
-    .onUpdate((e) => {
+    },
+    onUpdate: (e) => {
       const newY = Math.max(0, Math.min(STRIP_HEIGHT, e.y));
       pointerY.value = newY;
       scheduleOnRN(updatePointerFromY, newY);
-    });
+    },
+  });
 
   const pointerStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: pointerY.value - POINTER_LINE_OFFSET }],
@@ -436,7 +437,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
-  stripGradient: { ...StyleSheet.absoluteFillObject },
+  stripGradient: { ...StyleSheet.absoluteFill },
   nightOverlay: {
     position: 'absolute',
     left: 0,
@@ -478,7 +479,7 @@ const styles = StyleSheet.create({
   },
   pointerLine: {
     height: POINTER_LINE_HEIGHT,
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     top: POINTER_LINE_OFFSET,
     opacity: 0.9,
   },
