@@ -7,6 +7,7 @@ import {
   Alert,
   TextInput,
   ScrollView,
+  type ScrollViewInstance,
   KeyboardAvoidingView,
   Platform,
   Modal,
@@ -52,7 +53,7 @@ export default function DronesScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const fieldPositions = useRef<Record<string, number>>({});
 
   function scrollToField(label: string) {

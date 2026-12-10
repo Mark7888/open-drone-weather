@@ -31,7 +31,7 @@ export default function TabLayout() {
         options={{
           title: 'Forecast',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="calendar-month" color={color} size={size} />
+            <MaterialCommunityIcons name="calendar-month" color={color as string} size={size} />
           ),
         }}
       />
@@ -40,7 +40,7 @@ export default function TabLayout() {
         options={{
           title: 'Drones',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="quadcopter" color={color} size={size} />
+            <MaterialCommunityIcons name="quadcopter" color={color as string} size={size} />
           ),
         }}
       />
@@ -49,7 +49,7 @@ export default function TabLayout() {
         options={{
           title: 'Settings',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="cog" color={color} size={size} />
+            <MaterialCommunityIcons name="cog" color={color as string} size={size} />
           ),
         }}
       />

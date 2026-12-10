@@ -490,11 +490,11 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   gradientContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     flexDirection: 'column',
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   dayNumber: {
     position: 'absolute',
