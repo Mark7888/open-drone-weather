@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.png" alt="OpenDroneWeather logo" width="160">
+<img src="docs/logo-tile.png" alt="OpenDroneWeather logo" width="160">
 
 # OpenDroneWeather
 
