@@ -52,16 +52,28 @@ function exportWeb() {
 // instead; the page seeds that with the app state from sample-data.js.
 function serve() {
   const types = { '.js': 'application/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json' };
+  // Only the files of the build are served, from a list made here: a request
+  // picks an entry by its URL path and never becomes part of a file path.
+  const files = new Map();
+  (function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else files.set('/' + path.relative(WEB, file).split(path.sep).join('/'), file);
+    }
+  })(WEB);
+  const index = files.get('/index.html');
   return http.createServer((req, res) => {
-    let file = path.join(WEB, decodeURIComponent(req.url.split('?')[0]));
-    if (!file.startsWith(WEB) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(WEB, 'index.html');
+    let urlPath;
+    try { urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch { urlPath = '/'; }
+    const file = files.get(urlPath) || index; // anything else is an app route: serve the app
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
     if (file.endsWith('.js')) {
       res.end(fs.readFileSync(file, 'utf8').replace(/\b\w+\.default\.(get|set|delete)ValueWithKeyAsync\b/g, 'window.__odwStore.$1ValueWithKeyAsync'));
     } else {
       fs.createReadStream(file).pipe(res);
     }
-  }).listen(PORT);
+  }).listen(PORT, '127.0.0.1');
 }
 
 async function capture(browser, deviceName, theme) {
