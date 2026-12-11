@@ -76,23 +76,43 @@ jobs:
       # server. Fail here rather than ship an APK that cannot start.
       - name: Check the JavaScript bundle is in the APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk opendroneweather-debug.apk
-          if ! unzip -l opendroneweather-debug.apk | grep -q 'assets/index.android.bundle$'; then
+          if ! unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -q 'assets/index.android.bundle$'; then
             echo "::error::The debug APK has no assets/index.android.bundle"
             exit 1
           fi
+
+      # The build number comes from EAS and is only assigned by the
+      # production build, so a pull request's APK is named after the PR
+      # instead. On other runs the release job adds the production build's
+      # number, as both are built from the same commit.
+      - name: Name the APK after the version
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          version=$(node -p "require('./app.json').expo.version")
+          if [ -n "$PR_NUMBER" ]; then
+            name="opendroneweather-${version}-pr${PR_NUMBER}-debug.apk"
+          else
+            name="opendroneweather-${version}-debug.apk"
+          fi
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/${name}"
+          echo "Named the debug APK ${name}"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
           name: debug-apk
-          path: opendroneweather-debug.apk
+          path: out/*.apk
           retention-days: 15
 
   build-production:
     name: Build production AAB
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.name.outputs.version }}
+      build: ${{ steps.name.outputs.build }}
 
     steps:
       - name: Checkout repository
@@ -160,11 +180,33 @@ jobs:
         if: always()
         run: rm -f android-keystore.jks credentials.json
 
+      # The version is app.json's; the build number (Android versionCode) is
+      # kept on EAS (appVersionSource remote) and was just incremented by the
+      # build above (autoIncrement), so it is read back from EAS.
+      - name: Name the AAB after the version and build number
+        id: name
+        env:
+          EAS_NO_VCS: 1
+          EXPO_NO_TELEMETRY: 1
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          version=$(node -p "require('./app.json').expo.version")
+          build=$(eas build:version:get --platform android --profile production --json --non-interactive \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).versionCode))')
+          case "$build" in
+            ''|*[!0-9]*) echo "::error::EAS returned no build number (got '${build}')"; exit 1 ;;
+          esac
+          mkdir -p out
+          mv opendroneweather-production.aab "out/opendroneweather-${version}-${build}.aab"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "build=${build}" >> "$GITHUB_OUTPUT"
+          echo "Named the AAB opendroneweather-${version}-${build}.aab"
+
       - name: Upload production AAB
         uses: actions/upload-artifact@v7
         with:
           name: production-aab
-          path: opendroneweather-production.aab
+          path: out/*.aab
           retention-days: 15
 
   release:
@@ -189,16 +231,21 @@ jobs:
           name: production-aab
           path: build/
 
-      - name: Sanitize ref name
-        id: sanitize
+      # Both files come from the same commit, so the debug APK carries the
+      # production build's number too: opendroneweather-1.0.0-15-debug.apk
+      # next to opendroneweather-1.0.0-15.aab.
+      - name: Add the build number to the debug APK's name
         env:
-          REF_NAME: ${{ github.ref_name }}
-        run: echo "ref=${REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
+          VERSION: ${{ needs.build-production.outputs.version }}
+          BUILD: ${{ needs.build-production.outputs.build }}
+        run: |
+          mv build/opendroneweather-*-debug.apk "build/opendroneweather-${VERSION}-${BUILD}-debug.apk"
+          ls -l build/
 
       - name: Upload combined artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: opendroneweather-${{ steps.sanitize.outputs.ref }}-${{ github.run_number }}
+          name: opendroneweather-${{ needs.build-production.outputs.version }}-${{ needs.build-production.outputs.build }}
           path: build/
           retention-days: 15
 
@@ -206,7 +253,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          name: Release ${{ github.ref_name }}
+          name: Release ${{ github.ref_name }} (${{ needs.build-production.outputs.version }}-${{ needs.build-production.outputs.build }})
           files: build/*
           draft: false
           prerelease: false
