@@ -1,19 +1,26 @@
 name: Build Android APK and AAB
 
 # Pull requests build only the debug APK: it needs no secrets, so it also
-# runs on Dependabot and fork pull requests. The signed production AAB and
-# the release are built only from master, version tags and manual runs.
+# runs on Dependabot and fork pull requests. The signed production AAB is
+# built only on master, on manual runs and when release.yml calls this
+# workflow for a version tag; release.yml then publishes the GitHub Release.
 on:
   push:
     branches:
       - master
-    tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      version:
+        description: The app version, from app.json.
+        value: ${{ jobs.build-production.outputs.version }}
+      build:
+        description: The build number (Android versionCode) EAS gave the production build.
+        value: ${{ jobs.build-production.outputs.build }}
 
 # A newer push to a pull request makes the older run pointless, so it is
-# cancelled. Runs on master and tags are left to finish.
+# cancelled. Other runs are left to finish.
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -209,14 +216,11 @@ jobs:
           path: out/*.aab
           retention-days: 15
 
-  release:
-    name: Upload artifacts and release
+  bundle:
+    name: Bundle the build artifacts
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     needs: [build-debug, build-production]
-    # Creating the GitHub Release is the only write in this workflow.
-    permissions:
-      contents: write
 
     steps:
       - name: Download debug APK
@@ -249,11 +253,3 @@ jobs:
           path: build/
           retention-days: 15
 
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: Release ${{ github.ref_name }} (${{ needs.build-production.outputs.version }}-${{ needs.build-production.outputs.build }})
-          files: build/*
-          draft: false
-          prerelease: false
