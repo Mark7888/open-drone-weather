@@ -1,68 +1,69 @@
+<div align="center">
+
+<img src="docs/logo.png" alt="OpenDroneWeather logo" width="160">
+
 # OpenDroneWeather
 
-A weather planning app for drone pilots. OpenDroneWeather fetches a 16-day hourly forecast for any location and scores every hour against your drone's flight limits — so you can see at a glance when it's safe to fly.
+**Know when it's safe to fly your drone, before you head out.**
 
-## Features
+OpenDroneWeather checks the next 16 days of weather against your drone's limits
+and gives every hour a score, so good flying windows stand out right away.
 
-- **Flight score calendar** — a 3-week grid where each day shows colour-coded hourly scores in a single column, giving an instant overview of the week ahead
-- **Hour-by-hour detail** — tap any day to scrub through a full time strip showing wind at 3 altitudes, gusts, temperature, humidity, cloud cover, visibility, and a score breakdown
-- **Drone profiles** — built-in presets for popular DJI models, plus full support for creating and editing custom profiles with your drone's exact operating limits
-- **Smart scoring** — hard blockers (rain, excess wind, temperature extremes) immediately zero out a score; remaining hours are ranked by a weighted multi-factor model
-- **Sun & golden hour** — sunrise, sunset, dawn, dusk, and golden-hour windows are overlaid on the day detail view
-- **Night flying toggle** — optionally restrict scores to daylight hours only
-- **Flexible units** — wind in km/h, m/s, or mph; temperature in °C or °F; distance in km or mi
-- **Offline support** — forecasts are cached locally so previously loaded data is available without a network connection
+[![Download APK](https://img.shields.io/github/v/release/Mark7888/open-drone-weather?label=Download%20APK&logo=android&logoColor=white&color=3DDC84&style=for-the-badge)](https://github.com/Mark7888/open-drone-weather/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
+
+<img src="docs/screenshots/demo.gif" alt="OpenDroneWeather: open the forecast, tap a day and scrub through the hours" width="100%">
+
+</div>
+
+## Why OpenDroneWeather?
+
+Normal weather apps show the wind on the ground. Your drone flies a lot higher,
+where it's often much windier. This app checks the weather up there against
+your drone's limits.
+
+- See the good days for the next 16 days at a glance
+- Pick any hour to see why it's good or bad
+- Profiles for common DJI drones, or add your own
+- Free, open source, no ads, no account
+
+## How the score works
+
+Every hour gets a score from 0 to 100, colour-coded on the calendar:
+
+| | Score | Meaning |
+|---|---|---|
+| 🔵 | 85–100 | **Excellent**: calm, clear conditions |
+| 🟢 | 65–84 | **Good**: comfortable to fly |
+| 🟡 | 40–64 | **Marginal**: flyable, but take care |
+| 🔴 | 1–39 | **Poor**: close to your drone's limits |
+| 🟥 | 0 | **Blocked**: rain, or wind or temperature beyond your drone's limits |
 
 ## Screenshots
 
-### Dark mode
+<div align="center">
 
-![myimage](docs/screenshots/screenshot-dark-1.png?raw=true)
-![myimage](docs/screenshots/screenshot-dark-2.png?raw=true)
+<img src="docs/screenshots/showcase-dark.png" alt="Dark mode: forecast calendar, a blocked hour, settings" width="100%">
 
----
+<img src="docs/screenshots/showcase-light.png" alt="Light mode: forecast calendar, day detail, drone profiles" width="100%">
 
-### Light mode
+</div>
 
-![myimage](docs/screenshots/screenshot-light-1.png?raw=true)
-![myimage](docs/screenshots/screenshot-light-2.png?raw=true)
+## Get the app
 
----
+Download the latest APK from the
+**[Releases page](https://github.com/Mark7888/open-drone-weather/releases/latest)**
+and open it on your Android phone.
 
-## Tech Stack
+## Contributing
 
-| | |
-|---|---|
-| Framework | [Expo](https://expo.dev) (React Native) with Expo Router |
-| State | [Zustand](https://github.com/pmndrs/zustand) |
-| Weather data | [Open-Meteo](https://open-meteo.com) — free, no API key required |
-| Geocoding | [Nominatim / OpenStreetMap](https://nominatim.org) |
-| Sun calculations | [suncalc](https://github.com/mourner/suncalc) |
-| Animations | react-native-reanimated + react-native-gesture-handler |
-| Storage | expo-secure-store / expo-file-system |
+Bug reports, ideas and pull requests are welcome. See
+[CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
-## Score Bands
+If you find the app useful, you can
+[buy me a coffee ☕](https://buymeacoffee.com/Mark7888).
 
-| Score | Label | Colour |
-|---|---|---|
-| ≥ 85 | Excellent | Cyan |
-| ≥ 65 | Good | Green |
-| ≥ 40 | Marginal | Amber |
-| ≥ 1 | Poor | Red |
-| 0 | Blocked | Dark red |
+## Credits
 
-A score of **0 (Blocked)** means at least one hard limit has been exceeded — rain, wind, or temperature is outside the drone's safe operating range.
-
-## Getting Started
-
-```bash
-npm install
-npx expo start
-```
-
-Scan the QR code with the Expo Go app, or press `a` / `i` to open in an Android or iOS simulator.
-
-## Data Attribution
-
-Weather data provided by [Open-Meteo](https://open-meteo.com) under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) licence.
-Geocoding by [Nominatim / OpenStreetMap](https://nominatim.org) contributors.
+Weather data by [Open-Meteo](https://open-meteo.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+Place search by [Nominatim / OpenStreetMap](https://nominatim.org) contributors.
