@@ -9,6 +9,7 @@
 OpenDroneWeather checks the next 16 days of weather against your drone's limits
 and gives every hour a score, so good flying windows stand out right away.
 
+[![Get it on Google Play](https://img.shields.io/badge/Get_it_on-Google_Play-01875F?style=for-the-badge&logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.mark7888.opendroneweather)
 [![Download APK](https://img.shields.io/github/v/release/Mark7888/open-drone-weather?label=Download%20APK&logo=android&logoColor=white&color=3DDC84&style=for-the-badge)](https://github.com/Mark7888/open-drone-weather/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
