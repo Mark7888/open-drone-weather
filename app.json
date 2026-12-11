@@ -48,7 +48,8 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "./plugins/withBundledDebugJs"
     ],
     "buildCacheProvider": {
       "plugin": "expo-build-disk-cache"

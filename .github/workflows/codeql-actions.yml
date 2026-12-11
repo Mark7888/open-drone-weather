@@ -1,0 +1,46 @@
+# CodeQL code scanning for Actions, as an advanced setup.
+#
+# One workflow per CodeQL language, so each one's runs, logs and results are
+# separate. Both run on every pull request and every push to master, and on a
+# weekly schedule so that new CodeQL queries also reach code nobody touched.
+#
+# Analyses the workflows in .github/workflows for injection and permission
+# problems.
+# GitHub's default setup must stay switched off in the repository settings:
+# it rejects advanced-setup uploads while it is on.
+name: CodeQL (Actions)
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: "27 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (actions)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: actions
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:actions"
