@@ -18,18 +18,19 @@ and gives every hour a score, so good flying windows stand out right away.
 
 ## Why OpenDroneWeather?
 
-General weather apps tell you whether to take an umbrella. A drone pilot needs
-to know whether the wind **at 120 m** will make the drone drift, whether a gust
-will go over what the drone can handle, and when the light is good. That's what
-this app shows.
+A normal weather app shows the wind on the ground. Your drone flies at 80 or
+120 metres, where it's often a lot windier. OpenDroneWeather looks at the wind
+up there, plus gusts, rain, temperature and daylight, and compares all of it
+with what your drone can handle.
 
-- 🗓️ **The next three weeks at a glance.** A calendar where each day is coloured hour by hour. Good days stand out, and the app names the best day to fly.
-- 🌬️ **Wind where your drone flies.** Wind at the surface, 80 m and 120 m, plus gusts, not just the ground-level number.
-- 🚁 **Scored for your drone.** Built-in profiles for popular DJI drones, or set the wind, temperature and humidity limits of your own.
-- 🔍 **It shows why.** Tap a day and drag through the hours to see every factor. When an hour is blocked (rain, too much wind, too cold or hot), it says exactly why.
-- 🌅 **Sunrise, sunset and golden hour** shown on each day, with night hours left out unless you turn on night flying.
-- 📴 **Works offline.** Forecasts you've already loaded stay available with no signal, which helps out in the field.
-- 🔓 **Free and open source.** No ads, no account, no API key. It only asks for your approximate location.
+What you get:
+
+- A calendar of the next 16 days, coloured hour by hour, so you can see the good days without reading numbers. It also picks the best day for you.
+- Tap a day and drag your finger down it to go through the hours. Each hour shows its numbers, and if you shouldn't fly, the reason (say, rain or gusts over your drone's limit).
+- Profiles for common DJI drones, or make your own with your drone's wind and temperature limits.
+- Sunrise, sunset and golden hour on every day. Night hours count as no-fly unless you turn on night flying.
+- Forecasts you've already loaded still work when you lose signal in the field.
+- Free and open source. No ads, no account, and it only asks for your rough location.
 
 ## How the score works
 
