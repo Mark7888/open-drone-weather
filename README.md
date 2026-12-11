@@ -18,19 +18,14 @@ and gives every hour a score, so good flying windows stand out right away.
 
 ## Why OpenDroneWeather?
 
-A normal weather app shows the wind on the ground. Your drone flies at 80 or
-120 metres, where it's often a lot windier. OpenDroneWeather looks at the wind
-up there, plus gusts, rain, temperature and daylight, and compares all of it
-with what your drone can handle.
+Normal weather apps show the wind on the ground. Your drone flies a lot higher,
+where it's often much windier. This app checks the weather up there against
+your drone's limits.
 
-What you get:
-
-- A calendar of the next 16 days, coloured hour by hour, so you can see the good days without reading numbers. It also picks the best day for you.
-- Tap a day and drag your finger down it to go through the hours. Each hour shows its numbers, and if you shouldn't fly, the reason (say, rain or gusts over your drone's limit).
-- Profiles for common DJI drones, or make your own with your drone's wind and temperature limits.
-- Sunrise, sunset and golden hour on every day. Night hours count as no-fly unless you turn on night flying.
-- Forecasts you've already loaded still work when you lose signal in the field.
-- Free and open source. No ads, no account, and it only asks for your rough location.
+- See the good days for the next 16 days at a glance
+- Pick any hour to see why it's good or bad
+- Profiles for common DJI drones, or add your own
+- Free, open source, no ads, no account
 
 ## How the score works
 
