@@ -15,6 +15,7 @@ import type { GridDayValues, GridVariable } from '../api/openMeteoGrid';
 import { convertTemperature, convertWind, temperatureLabel, windLabel } from '../utils/units';
 import { ScoreColors } from '../../theme/colors';
 import type { DroneProfile, HourScore, UnitsSettings } from '../../types';
+import type { RGBA } from './blend';
 
 export type MapMode = 'weather' | 'score';
 
@@ -28,8 +29,6 @@ export type WeatherLayerId =
   | 'clouds'
   | 'humidity'
   | 'visibility';
-
-type RGBA = [number, number, number, number];
 
 interface ColorStop {
   value: number;
@@ -165,18 +164,28 @@ function toCss([r, g, b, a]: RGBA): string {
 }
 
 /** Interpolated colour of `value` on the layer's scale, clamped at both ends. */
-export function layerColor(layer: WeatherLayer, value: number, dark: boolean): string {
+export function layerRgba(layer: WeatherLayer, value: number, dark: boolean): RGBA {
   const list = layerStops(layer, dark);
-  if (value <= list[0].value) return toCss(list[0].color);
+  if (value <= list[0].value) return [...list[0].color];
   for (let i = 1; i < list.length; i++) {
     const hi = list[i];
     if (value <= hi.value) {
       const lo = list[i - 1];
       const t = (value - lo.value) / (hi.value - lo.value);
-      return toCss(lo.color.map((c, k) => c + (hi.color[k] - c) * t) as RGBA);
+      return lo.color.map((c, k) => c + (hi.color[k] - c) * t) as RGBA;
     }
   }
-  return toCss(list[list.length - 1].color);
+  return [...list[list.length - 1].color];
+}
+
+/** layerRgba() as a CSS colour. */
+export function layerColor(layer: WeatherLayer, value: number, dark: boolean): string {
+  return toCss(layerRgba(layer, value, dark));
+}
+
+/** Parses '#RRGGBB' into an opaque colour. */
+export function hexToRgba(hex: string): RGBA {
+  return rgba(hex);
 }
 
 function convertVisibility(metres: number, units: UnitsSettings): number {

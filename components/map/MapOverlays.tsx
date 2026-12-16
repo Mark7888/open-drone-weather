@@ -10,9 +10,9 @@ interface GridOverlayProps {
 }
 
 /**
- * The weather grid: translucent coloured cells, and value labels from zoom 9,
- * larger from zoom 11. Memoized so only a new `data` string reaches the
- * native source.
+ * The weather grid: translucent coloured cells with blended edges, and value
+ * labels from zoom 9, larger from zoom 11. Memoized so only a new `data`
+ * string reaches the native source.
  */
 export const GridOverlay = memo(function GridOverlay({ data, dark }: GridOverlayProps) {
   const opacity = cellOpacity(dark);
@@ -23,10 +23,10 @@ export const GridOverlay = memo(function GridOverlay({ data, dark }: GridOverlay
         type="fill"
         filter={['==', ['geometry-type'], 'Polygon']}
         paint={{
+          // Carries each piece's own alpha too: blended edges, cells still borrowing a coarser point's value
           'fill-color': ['get', 'c'],
-          // Cells still showing a coarser point's value are drawn fainter until their own data loads
-          'fill-opacity': ['case', ['==', ['get', 'f'], 1], opacity * 0.6, opacity],
-          // Antialiasing draws hairline seams between neighbouring cells
+          'fill-opacity': opacity,
+          // Antialiasing draws hairline seams between neighbouring pieces
           'fill-antialias': false,
         }}
       />

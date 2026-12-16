@@ -27,6 +27,8 @@ export interface GridPoint {
 
 export interface GridSelection {
   step: number;
+  /** Map zoom the grid was picked for. */
+  zoom: number;
   /** Area the points cover: the viewport expanded by PREFETCH_EXPANSION. */
   bounds: Bounds;
   /** Points ordered from the viewport centre outwards, so the visible area loads first. */
@@ -169,27 +171,11 @@ export function selectGrid(viewport: Bounds, zoom: number): GridSelection {
 
   for (const step of candidates) {
     if (countPoints(bounds, step) <= MAX_POINTS_PER_VIEW) {
-      return { step, bounds, points: enumeratePoints(bounds, step), truncated: false };
+      return { step, zoom, bounds, points: enumeratePoints(bounds, step), truncated: false };
     }
   }
 
   const step = candidates[candidates.length - 1] ?? GRID_STEPS[GRID_STEPS.length - 1];
   const points = enumeratePoints(bounds, step);
-  return { step, bounds, points: points.slice(0, MAX_POINTS_PER_VIEW), truncated: true };
-}
-
-/** Closed ring of the cell centred on a point, for a GeoJSON Polygon. */
-export function cellRing(point: GridPoint, step: number): [number, number][] {
-  const half = step / 2;
-  const south = Math.max(-90, point.lat - half);
-  const north = Math.min(90, point.lat + half);
-  const west = point.lon - half;
-  const east = point.lon + half;
-  return [
-    [west, south],
-    [east, south],
-    [east, north],
-    [west, north],
-    [west, south],
-  ];
+  return { step, zoom, bounds, points: points.slice(0, MAX_POINTS_PER_VIEW), truncated: true };
 }
