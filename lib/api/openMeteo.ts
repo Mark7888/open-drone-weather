@@ -62,30 +62,47 @@ export async function fetchWeather(lat: number, lon: number, locationName: strin
   return parseResponse(json, lat, lon, locationName);
 }
 
+/**
+ * Builds one hour of weather from Open-Meteo hourly variables, filling gaps
+ * with the app's defaults. `read` returns the value of an API variable (e.g.
+ * "temperature_2m") for this hour. Shared by the forecast and the map, so a
+ * map cell is scored exactly like the forecast.
+ */
+export function toHourlyWeather(
+  time: string,
+  read: (variable: string) => number | null | undefined
+): HourlyWeather {
+  return {
+    time,
+    temperature: read('temperature_2m') ?? 0,
+    humidity: read('relative_humidity_2m') ?? 0,
+    precipitationProbability: read('precipitation_probability') ?? 0,
+    precipitation: read('precipitation') ?? 0,
+    weatherCode: read('weather_code') ?? 0,
+    cloudCover: read('cloud_cover') ?? 0,
+    visibility: read('visibility') ?? 10000,
+    windSpeed10m: read('wind_speed_10m') ?? 0,
+    windSpeed80m: read('wind_speed_80m') ?? 0,
+    windSpeed120m: read('wind_speed_120m') ?? 0,
+    windGust10m: read('wind_gusts_10m') ?? 0,
+    windGust80m: read('wind_gusts_10m') ?? 0,  // API no longer provides gusts at 80m; use surface gusts as proxy
+    windDirection80m: read('wind_direction_80m') ?? 0,
+  };
+}
+
 function parseResponse(json: any, lat: number, lon: number, locationName: string): WeatherData {
   const h = json.hourly;
   const times: string[] = h.time;
-  const hourly: HourlyWeather[] = times.map((time: string, i: number) => ({
-    time,
-    temperature: h.temperature_2m[i] ?? 0,
-    humidity: h.relative_humidity_2m[i] ?? 0,
-    precipitationProbability: h.precipitation_probability[i] ?? 0,
-    precipitation: h.precipitation[i] ?? 0,
-    weatherCode: h.weather_code[i] ?? 0,
-    cloudCover: h.cloud_cover[i] ?? 0,
-    visibility: h.visibility[i] ?? 10000,
-    windSpeed10m: h.wind_speed_10m[i] ?? 0,
-    windSpeed80m: h.wind_speed_80m[i] ?? 0,
-    windSpeed120m: h.wind_speed_120m[i] ?? 0,
-    windGust10m: h.wind_gusts_10m[i] ?? 0,
-    windGust80m: h.wind_gusts_10m[i] ?? 0,  // API no longer provides gusts at 80m; use surface gusts as proxy
-    windDirection80m: h.wind_direction_80m[i] ?? 0,
-  }));
+  const hourly: HourlyWeather[] = times.map((time: string, i: number) =>
+    toHourlyWeather(time, (variable) => h[variable]?.[i])
+  );
 
   return {
     location: { lat, lon, name: locationName },
     fetchedAt: Date.now(),
     hourly,
+    timezone: typeof json.timezone === 'string' ? json.timezone : undefined,
+    utcOffsetSeconds: typeof json.utc_offset_seconds === 'number' ? json.utc_offset_seconds : undefined,
   };
 }
 

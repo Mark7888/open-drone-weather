@@ -15,6 +15,7 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { useWeatherStore } from '../../store/weatherStore';
 import { getColors } from '../../theme/colors';
 import { clearAllCache, getCacheInfo } from '../../lib/cache/weatherCache';
+import { gridLoader } from '../../lib/map/gridService';
 import { formatCacheTime } from '../../lib/utils/time';
 import { ThemeOverride, TemperatureUnit, WindUnit, DistanceUnit } from '../../types';
 import Constants from 'expo-constants';
@@ -57,6 +58,7 @@ export default function SettingsScreen() {
           onPress: () => {
             clearAllCache();
             useWeatherStore.setState({ data: null, lastFetched: null });
+            gridLoader.clearMemory();
             const info = getCacheInfo();
             setCacheInfo(info);
             Alert.alert('Done', 'Weather cache cleared.');

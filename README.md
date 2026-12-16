@@ -25,6 +25,7 @@ your drone's limits.
 
 - See the good days for the next 16 days at a glance
 - Pick any hour to see why it's good or bad
+- Weather map: wind, temperature, rain and the flight score around your location
 - Profiles for common DJI drones, or add your own
 - Free, open source, no ads, no account
 
@@ -68,3 +69,4 @@ If you find the app useful, you can
 
 Weather data by [Open-Meteo](https://open-meteo.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 Place search by [Nominatim / OpenStreetMap](https://nominatim.org) contributors.
+Map tiles by [OpenFreeMap](https://openfreemap.org), map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, rendered with [MapLibre](https://maplibre.org).

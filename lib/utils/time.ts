@@ -98,6 +98,25 @@ export function addDays(date: Date, days: number): Date {
 }
 
 /**
+ * Adds `days` to a YYYY-MM-DD string. Pure calendar arithmetic: no time zone is involved.
+ */
+export function addDaysToDateString(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/**
+ * Current local date (YYYY-MM-DD) and hour in a time zone given by its UTC offset.
+ */
+export function nowAtOffset(
+  utcOffsetSeconds: number,
+  nowMs: number = Date.now()
+): { date: string; hour: number } {
+  const shifted = new Date(nowMs + utcOffsetSeconds * 1000);
+  return { date: shifted.toISOString().slice(0, 10), hour: shifted.getUTCHours() };
+}
+
+/**
  * Formats a unix-ms timestamp as a human-readable string for cache display.
  */
 export function formatCacheTime(ms: number): string {

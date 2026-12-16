@@ -36,6 +36,8 @@ export interface WeatherData {
   location: { lat: number; lon: number; name: string };
   fetchedAt: number; // unix ms
   hourly: HourlyWeather[]; // up to 16 days × 24 hours
+  timezone?: string;         // IANA name the hourly times are in, e.g. "Europe/Budapest" (absent in older caches)
+  utcOffsetSeconds?: number; // offset of that time zone when fetched
 }
 
 // Scoring
