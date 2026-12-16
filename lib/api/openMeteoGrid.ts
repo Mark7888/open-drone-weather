@@ -37,9 +37,16 @@ export interface GridFetchResult {
 
 export type RateLimitPeriod = 'minute' | 'hour' | 'day';
 
-/** HTTP 429 from Open-Meteo; `period` is the limit window that tripped. */
+/**
+ * HTTP 429 from Open-Meteo; `period` is the limit window that tripped, and
+ * `retryAfterMs` how long the API said to wait, when it said so.
+ */
 export class RateLimitError extends Error {
-  constructor(public readonly period: RateLimitPeriod, reason: string) {
+  constructor(
+    public readonly period: RateLimitPeriod,
+    reason: string,
+    public readonly retryAfterMs: number | null = null
+  ) {
     super(reason || 'API request limit exceeded');
     this.name = 'RateLimitError';
   }
@@ -92,6 +99,23 @@ function rateLimitPeriod(reason: string): RateLimitPeriod {
   return 'hour';
 }
 
+/**
+ * Milliseconds until the API's limit window resets, from a 429 response's
+ * Retry-After (seconds, or an HTTP date) or else X-RateLimit-Reset (epoch
+ * seconds); null when neither header is usable.
+ */
+export function retryAfterMs(headers: Headers | undefined, nowMs: number = Date.now()): number | null {
+  const retryAfter = headers?.get('retry-after')?.trim();
+  if (retryAfter) {
+    if (/^\d+$/.test(retryAfter)) return Number(retryAfter) * 1000;
+    // An HTTP date names its weekday and month; Date.parse alone also accepts things like "-5"
+    const at = /[a-z]/i.test(retryAfter) ? Date.parse(retryAfter) : NaN;
+    if (!Number.isNaN(at)) return Math.max(0, at - nowMs);
+  }
+  const reset = Number(headers?.get('x-ratelimit-reset'));
+  return reset > 0 ? Math.max(0, reset * 1000 - nowMs) : null;
+}
+
 async function readReason(response: Response): Promise<string> {
   try {
     const body = await response.json();
@@ -139,7 +163,7 @@ export async function fetchGridForecast(
 
   if (response.status === 429) {
     const reason = await readReason(response);
-    throw new RateLimitError(rateLimitPeriod(reason), reason);
+    throw new RateLimitError(rateLimitPeriod(reason), reason, retryAfterMs(response.headers));
   }
   if (!response.ok) {
     throw new GridApiError(response.status, await readReason(response));

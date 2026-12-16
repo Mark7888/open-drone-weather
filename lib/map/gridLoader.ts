@@ -78,11 +78,24 @@ const SAVE_DELAY_MS = 1_500;
 /** Points kept per day in memory and on disk (about 1 KB each as JSON); the most recently fetched win. */
 const MAX_POINTS_PER_DAY = 1_500;
 
-/** Epoch ms a little after the current minute/hour/UTC-day rate-limit window resets. */
-export function rateLimitResetAt(period: RateLimitPeriod, nowMs: number): number {
-  const periodMs = period === 'minute' ? MINUTE_MS : period === 'hour' ? HOUR_MS : DAY_MS;
-  const buffer = period === 'minute' ? 15_000 : 60_000;
-  return (Math.floor(nowMs / periodMs) + 1) * periodMs + buffer;
+/** Added to the wait the API asks for after an HTTP 429. */
+const RETRY_MARGIN_MS = 2_000;
+/** Longest wait taken from a 429's headers, so a bad header cannot stall the map for days. */
+const MAX_RETRY_WAIT_MS = 25 * HOUR_MS;
+
+/**
+ * Epoch ms at which to retry after an HTTP 429: when the API said its window
+ * resets, plus a margin. Without that, a whole window from now for the minute
+ * and hour limits (Open-Meteo's windows do not reset on the clock), and just
+ * after midnight UTC for the daily limit.
+ */
+export function rateLimitRetryAt(period: RateLimitPeriod, retryAfterMs: number | null, nowMs: number): number {
+  if (retryAfterMs !== null && Number.isFinite(retryAfterMs)) {
+    return nowMs + Math.min(Math.max(retryAfterMs, 0) + RETRY_MARGIN_MS, MAX_RETRY_WAIT_MS);
+  }
+  if (period === 'minute') return nowMs + MINUTE_MS + RETRY_MARGIN_MS;
+  if (period === 'hour') return nowMs + HOUR_MS + RETRY_MARGIN_MS;
+  return (Math.floor(nowMs / DAY_MS) + 1) * DAY_MS + 60_000;
 }
 
 export function datesBetween(start: string, end: string): string[] {
@@ -257,7 +270,7 @@ export class GridLoader {
       this.emit(true);
     } catch (e) {
       if (e instanceof RateLimitError) {
-        this.pausedUntil = rateLimitResetAt(e.period, this.now());
+        this.pausedUntil = rateLimitRetryAt(e.period, e.retryAfterMs, this.now());
         this.pauseReason = e.period;
         // Retry these points once the window resets, unless the view moved on
         if (this.current === request) this.queue = [...batch, ...this.queue];

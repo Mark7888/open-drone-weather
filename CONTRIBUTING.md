@@ -80,7 +80,7 @@ Open-Meteo answers for single points, and its free tier allows 600 calls a minut
 
 - **Grid** (`lib/map/grid.ts`): points on a 0.1° lattice from zoom 9 up, coarser when zoomed out (0.2°, 0.5°, 1°, then 2° below zoom 6). The loaded area is the visible area plus 30%, so short pans need no new requests, and one view loads at most 150 points.
 - **Requests** (`lib/api/openMeteoGrid.ts`): one request covers up to 50 points. Each asks for exactly the 10 variables the score needs and 3 days, so every point costs one API call and covers every layer, both modes, all 24 hours and the next two days.
-- **Loader** (`lib/map/gridLoader.ts`): caches points for an hour, in memory and on disk, and loads from the centre of the view outwards. It sends at most 300 points a minute and 3,000 an hour, and after an HTTP 429 it waits until the limit resets. Panning away drops the points of the old view that weren't sent yet.
+- **Loader** (`lib/map/gridLoader.ts`): caches points for an hour, in memory and on disk, and loads from the centre of the view outwards. It sends at most 300 points a minute and 3,000 an hour, and after an HTTP 429 it waits as long as the response's `Retry-After` header asks. Panning away drops the points of the old view that weren't sent yet.
 - **Drone Score** mode runs the same `scoreDay()` as the forecast for each cell.
 
 ## Pull requests
