@@ -82,7 +82,7 @@ Open-Meteo answers for single points, and its free tier allows 600 calls a minut
 - **Requests** (`lib/api/openMeteoGrid.ts`): one request covers up to 50 points. Each asks for exactly the 10 variables the score needs and 3 days, so every point costs one API call and covers every layer, both modes, all 24 hours and the next two days.
 - **Loader** (`lib/map/gridLoader.ts`): caches points for an hour, in memory and on disk, and loads from the centre of the view outwards. It sends at most 300 points a minute and 3,000 an hour, and after an HTTP 429 it waits as long as the response's `Retry-After` header asks. Panning away drops the points of the old view that weren't sent yet.
 - **Drone Score** mode runs the same `scoreDay()` as the forecast for each cell.
-- **Drawing** (`lib/map/blend.ts`): each cell keeps its colour in the middle and blends into its neighbours over the outer 10% (`CELL_BLEND`), so the weather doesn't change at a hard line. MapLibre fills are flat, so the blend zones are drawn as thin strips, at most 1,500 polygons per view.
+- **Drawing** (`lib/map/blend.ts`): colours blend from each cell centre to the next (`CELL_BLEND` = 0.5, a bilinear blend; smaller values keep a flat middle in each cell), so the weather doesn't change at a hard line. MapLibre fills are flat, so blend zones are cut into bands of nearly the same colour that follow the blend's curves, at most 1,500 polygons per view. The source has `tolerance={0}`: simplifying the bands would open hairline gaps between them.
 
 ## Pull requests
 

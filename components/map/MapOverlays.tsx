@@ -16,8 +16,9 @@ interface GridOverlayProps {
  */
 export const GridOverlay = memo(function GridOverlay({ data, dark }: GridOverlayProps) {
   const opacity = cellOpacity(dark);
+  // No simplification (tolerance 0): it would move the shared edges of curved blend bands apart, showing hairline gaps
   return (
-    <GeoJSONSource id="weather-grid" data={data}>
+    <GeoJSONSource id="weather-grid" data={data} tolerance={0}>
       <Layer
         id="weather-grid-cells"
         type="fill"
