@@ -24,7 +24,7 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { getColors } from '../../theme/colors';
 import { scoreDay } from '../../lib/calc/flightScore';
 import { scoreToColor, scoreToLabel } from '../../lib/utils/scoreColors';
-import { fromDateString, formatDateLong, formatTime, hourFraction } from '../../lib/utils/time';
+import { fromDateString, formatDateLong, formatTime, hourFraction, zonedDateString, zonedHour } from '../../lib/utils/time';
 import { convertTemperature, temperatureLabel, convertWind, windLabel, formatVisibility } from '../../lib/utils/units';
 import { getWmoInfo } from '../../lib/utils/wmoUtils';
 import { FactorScore, BlockerReason } from '../../types';
@@ -52,13 +52,14 @@ export default function DayDetailScreen() {
   const activeDroneId = useDroneStore((s) => s.activeDroneId);
   const activeDrone = profiles.find((p) => p.id === activeDroneId) ?? profiles[0];
 
+  // Hours on this screen are wall-clock hours at the forecast location.
+  const timeZone = weatherData?.location.timezone;
+
   const [pointerHour, setPointerHour] = useState<number>(() => {
+    // Start at the current hour when this day is today at the location.
     const now = new Date();
-    const dateObj = fromDateString(dateStr ?? '');
-    if (
-      dateObj.toDateString() === now.toDateString()
-    ) {
-      return now.getHours();
+    if (dateStr && dateStr === zonedDateString(now, timeZone)) {
+      return zonedHour(now, timeZone);
     }
     return 12;
   });
@@ -68,8 +69,8 @@ export default function DayDetailScreen() {
 
   const summary = useMemo(() => {
     if (!weatherData || !activeDrone || !dateStr) return null;
-    return scoreDay(dateStr, weatherData.hourly, activeDrone, weatherData.location.lat, weatherData.location.lon, nightFlyingEnabled);
-  }, [weatherData, activeDrone, dateStr, nightFlyingEnabled]);
+    return scoreDay(dateStr, weatherData.hourly, activeDrone, weatherData.location.lat, weatherData.location.lon, nightFlyingEnabled, timeZone);
+  }, [weatherData, activeDrone, dateStr, nightFlyingEnabled, timeZone]);
 
   const pointerY = useSharedValue(
     summary ? (pointerHour / 24) * STRIP_HEIGHT : STRIP_HEIGHT * 0.5
@@ -127,7 +128,9 @@ export default function DayDetailScreen() {
   const hourlyEntry = hourlyForDay[hourIndex] ?? hourlyForDay[0];
 
   // WMO weather condition for current hour
-  const isNightHour = pointerHour < summary.dawn.getHours() || pointerHour >= summary.dusk.getHours();
+  const isNightHour =
+    pointerHour < zonedHour(summary.dawn, summary.timeZone) ||
+    pointerHour >= zonedHour(summary.dusk, summary.timeZone);
   const wmoInfo = hourlyEntry ? getWmoInfo(hourlyEntry.weatherCode, isNightHour) : null;
 
   const bestWindowLabel =
@@ -135,12 +138,12 @@ export default function DayDetailScreen() {
       ? `${String(summary.bestWindowStart).padStart(2, '0')}:00 – ${String(summary.bestWindowEnd).padStart(2, '0')}:00`
       : null;
 
-  const sunriseY = hourFraction(summary.sunrise) * STRIP_HEIGHT;
-  const sunsetY = hourFraction(summary.sunset) * STRIP_HEIGHT;
-  const dawnY = hourFraction(summary.dawn) * STRIP_HEIGHT;
-  const duskY = hourFraction(summary.dusk) * STRIP_HEIGHT;
-  const goldenMorningY = hourFraction(summary.goldenHourMorningEnd) * STRIP_HEIGHT;
-  const goldenEveningY = hourFraction(summary.goldenHourEveningStart) * STRIP_HEIGHT;
+  const sunriseY = hourFraction(summary.sunrise, summary.timeZone) * STRIP_HEIGHT;
+  const sunsetY = hourFraction(summary.sunset, summary.timeZone) * STRIP_HEIGHT;
+  const dawnY = hourFraction(summary.dawn, summary.timeZone) * STRIP_HEIGHT;
+  const duskY = hourFraction(summary.dusk, summary.timeZone) * STRIP_HEIGHT;
+  const goldenMorningY = hourFraction(summary.goldenHourMorningEnd, summary.timeZone) * STRIP_HEIGHT;
+  const goldenEveningY = hourFraction(summary.goldenHourEveningStart, summary.timeZone) * STRIP_HEIGHT;
 
   function displayWind(kmh: number) {
     return `${convertWind(kmh, units.wind).toFixed(1)} ${windLabel(units.wind)}`;
@@ -200,15 +203,15 @@ export default function DayDetailScreen() {
           <View style={[styles.nightOverlay, { top: duskY, height: Math.max(0, STRIP_HEIGHT - duskY), opacity: nightFlyingEnabled ? 0.4 : 0.85 }]} />
 
           {/* Sun event markers */}
-          <SunMarker y={sunriseY} label={`Sunrise ${formatTime(summary.sunrise)}`} icon="weather-sunset-up" color="#FFD54F" />
-          <SunMarker y={sunsetY} label={`Sunset ${formatTime(summary.sunset)}`} icon="weather-sunset-down" color="#FF8A65" />
-          <SunMarker y={dawnY} label={`Dawn ${formatTime(summary.dawn)}`} icon="weather-night" color="rgba(180,180,255,0.7)" dashed />
-          <SunMarker y={duskY} label={`Dusk ${formatTime(summary.dusk)}`} icon="weather-night" color="rgba(180,180,255,0.7)" dashed />
+          <SunMarker y={sunriseY} label={`Sunrise ${formatTime(summary.sunrise, summary.timeZone)}`} icon="weather-sunset-up" color="#FFD54F" />
+          <SunMarker y={sunsetY} label={`Sunset ${formatTime(summary.sunset, summary.timeZone)}`} icon="weather-sunset-down" color="#FF8A65" />
+          <SunMarker y={dawnY} label={`Dawn ${formatTime(summary.dawn, summary.timeZone)}`} icon="weather-night" color="rgba(180,180,255,0.7)" dashed />
+          <SunMarker y={duskY} label={`Dusk ${formatTime(summary.dusk, summary.timeZone)}`} icon="weather-night" color="rgba(180,180,255,0.7)" dashed />
 
           {goldenHourEnabled && (
             <>
-              <SunMarker y={goldenMorningY} label={`Golden hour ends ${formatTime(summary.goldenHourMorningEnd)}`} icon="white-balance-sunny" color="#FFB300" />
-              <SunMarker y={goldenEveningY} label={`Golden hour starts ${formatTime(summary.goldenHourEveningStart)}`} icon="white-balance-sunny" color="#FFB300" />
+              <SunMarker y={goldenMorningY} label={`Golden hour ends ${formatTime(summary.goldenHourMorningEnd, summary.timeZone)}`} icon="white-balance-sunny" color="#FFB300" />
+              <SunMarker y={goldenEveningY} label={`Golden hour starts ${formatTime(summary.goldenHourEveningStart, summary.timeZone)}`} icon="white-balance-sunny" color="#FFB300" />
             </>
           )}
 

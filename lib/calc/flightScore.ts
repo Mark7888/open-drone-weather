@@ -9,7 +9,8 @@ import {
   VISIBILITY_MINIMUM,
   WIND_120M_WARNING_FACTOR,
 } from '../../constants/scoring';
-import { getSunTimes } from './sunCalc';
+import { getSunTimesForDate } from './sunCalc';
+import { hourOfLocalTime, zonedHour } from '../utils/time';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -55,7 +56,7 @@ function calcVisibilitySubScore(visibility: number): number {
 }
 
 export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScore {
-  const hour = new Date(weather.time).getHours();
+  const hour = hourOfLocalTime(weather.time);
   const blockerReasons: BlockerReason[] = [];
 
   // Step 1: Hard blockers
@@ -203,17 +204,19 @@ export function scoreDay(
   drone: DroneProfile,
   lat: number,
   lon: number,
-  nightFlyingEnabled: boolean = true
+  nightFlyingEnabled: boolean = true,
+  timeZone?: string
 ): DaySummary {
-  const date = new Date(dateStr + 'T12:00:00');
-  const sunTimes = getSunTimes(date, lat, lon);
+  // Hourly times are wall-clock times at the location, so the sun times are
+  // read in the location's time zone too, not the phone's.
+  const sunTimes = getSunTimesForDate(dateStr, lat, lon, timeZone);
 
   const dayHourly = hourlyWeather.filter((h) => h.time.startsWith(dateStr));
   const rawHourScores = dayHourly.map((h) => scoreHour(h, drone));
 
   // When night flying is disabled, block all hours outside dawn–dusk
-  const dawnHour = sunTimes.dawn.getHours();
-  const duskHour = sunTimes.dusk.getHours();
+  const dawnHour = zonedHour(sunTimes.dawn, timeZone);
+  const duskHour = zonedHour(sunTimes.dusk, timeZone);
   const hourScores = nightFlyingEnabled
     ? rawHourScores
     : rawHourScores.map((hs) => {
@@ -231,8 +234,8 @@ export function scoreDay(
         return hs;
       });
 
-  const sunriseHour = sunTimes.sunrise.getHours();
-  const sunsetHour = sunTimes.sunset.getHours();
+  const sunriseHour = zonedHour(sunTimes.sunrise, timeZone);
+  const sunsetHour = zonedHour(sunTimes.sunset, timeZone);
 
   // Best window: longest contiguous run with score >= 65 between sunrise and sunset
   const daytimeScores = hourScores.filter((h) => h.hour >= sunriseHour && h.hour <= sunsetHour);
@@ -290,6 +293,7 @@ export function scoreDay(
     bestWindowEnd,
     bestWindowScore,
     ...sunTimes,
+    timeZone,
   };
 }
 
@@ -304,8 +308,8 @@ export function getBestDay(summaries: DaySummary[]): DaySummary | null {
   let bestAvg = -1;
 
   for (const summary of summaries) {
-    const sunriseHour = summary.sunrise.getHours();
-    const sunsetHour = summary.sunset.getHours();
+    const sunriseHour = zonedHour(summary.sunrise, summary.timeZone);
+    const sunsetHour = zonedHour(summary.sunset, summary.timeZone);
     const daytime = summary.hourScores.filter(
       (h) => h.hour >= sunriseHour && h.hour <= sunsetHour
     );
@@ -335,8 +339,8 @@ export function getGoodDays(
 
   for (const summary of summaries) {
     if (bestDay && summary.date === bestDay.date) continue;
-    const sunriseHour = summary.sunrise.getHours();
-    const sunsetHour = summary.sunset.getHours();
+    const sunriseHour = zonedHour(summary.sunrise, summary.timeZone);
+    const sunsetHour = zonedHour(summary.sunset, summary.timeZone);
     const daytime = summary.hourScores.filter(
       (h) => h.hour >= sunriseHour && h.hour <= sunsetHour
     );

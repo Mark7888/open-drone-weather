@@ -83,7 +83,12 @@ function parseResponse(json: any, lat: number, lon: number, locationName: string
   }));
 
   return {
-    location: { lat, lon, name: locationName },
+    location: {
+      lat,
+      lon,
+      name: locationName,
+      timezone: typeof json.timezone === 'string' ? json.timezone : undefined,
+    },
     fetchedAt: Date.now(),
     hourly,
   };

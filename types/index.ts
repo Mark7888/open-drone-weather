@@ -33,7 +33,15 @@ export interface HourlyWeather {
 }
 
 export interface WeatherData {
-  location: { lat: number; lon: number; name: string };
+  location: {
+    lat: number;
+    lon: number;
+    name: string;
+    // IANA time zone of the location (e.g. "America/New_York"), from Open-Meteo.
+    // Hourly times are wall-clock times in this zone. Missing in caches written
+    // before it was stored: the phone's zone is used until the next fetch.
+    timezone?: string;
+  };
   fetchedAt: number; // unix ms
   hourly: HourlyWeather[]; // up to 16 days × 24 hours
 }
@@ -76,6 +84,9 @@ export interface DaySummary {
   dusk: Date;
   goldenHourMorningEnd: Date;
   goldenHourEveningStart: Date;
+  // IANA time zone the hours above are in (the location's); read the sun
+  // times with the zoned helpers in lib/utils/time.ts, never getHours().
+  timeZone?: string;
 }
 
 // Locations

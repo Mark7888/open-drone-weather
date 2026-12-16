@@ -18,7 +18,7 @@ import { useLocationStore, GPS_LOCATION } from '../../store/locationStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { getColors } from '../../theme/colors';
 import { scoreDay, getBestDay, getGoodDays } from '../../lib/calc/flightScore';
-import { getMondayOfWeek, toDateString, addDays, isPastDay, isSameDay, formatDateLong, formatCacheTime } from '../../lib/utils/time';
+import { getMondayOfWeek, toDateString, addDays, isPastDay, isSameDay, formatDateLong, formatCacheTime, todayInZone, zonedHour } from '../../lib/utils/time';
 import { scoreToColor } from '../../lib/utils/scoreColors';
 import { DaySummary } from '../../types';
 import * as Location from 'expo-location';
@@ -106,8 +106,10 @@ export default function CalendarScreen() {
     }
   }, [activeLocation, forceRefresh]);
 
-  // Build the 21-day grid starting from this week's Monday
-  const today = new Date();
+  // Build the 21-day grid starting from this week's Monday. "Today" is the
+  // date at the forecast location, which can differ from the phone's.
+  const timeZone = weatherData?.location.timezone;
+  const today = todayInZone(timeZone);
   const gridStartMonday = getMondayOfWeek(today);
   const gridDates: Date[] = Array.from({ length: 21 }, (_, i) => addDays(gridStartMonday, i));
 
@@ -117,27 +119,27 @@ export default function CalendarScreen() {
     const map = new Map<string, DaySummary>();
     for (const date of gridDates) {
       const dateStr = toDateString(date);
-      const summary = scoreDay(dateStr, weatherData.hourly, activeDrone, weatherData.location.lat, weatherData.location.lon, nightFlyingEnabled);
+      const summary = scoreDay(dateStr, weatherData.hourly, activeDrone, weatherData.location.lat, weatherData.location.lon, nightFlyingEnabled, timeZone);
       map.set(dateStr, summary);
     }
     return map;
-  }, [weatherData, activeDrone, nightFlyingEnabled]);
+  }, [weatherData, activeDrone, nightFlyingEnabled, timeZone, toDateString(today)]);
 
   // Best day
   const bestDay = useMemo(() => {
     const summaries = Array.from(daySummaries.values()).filter(
-      (s) => !isPastDay(new Date(s.date + 'T00:00:00'))
+      (s) => !isPastDay(new Date(s.date + 'T00:00:00'), today)
     );
     return getBestDay(summaries);
-  }, [daySummaries]);
+  }, [daySummaries, toDateString(today)]);
 
   // Other good days (score avg >= 65, excluding best day)
   const goodDays = useMemo(() => {
     const summaries = Array.from(daySummaries.values()).filter(
-      (s) => !isPastDay(new Date(s.date + 'T00:00:00'))
+      (s) => !isPastDay(new Date(s.date + 'T00:00:00'), today)
     );
     return getGoodDays(summaries, bestDay);
-  }, [daySummaries, bestDay]);
+  }, [daySummaries, bestDay, toDateString(today)]);
 
   const hasData = weatherData !== null;
   const noDataAndNoConnection = !hasData && isOffline && !isLoading;
@@ -149,7 +151,7 @@ export default function CalendarScreen() {
   function renderDayRect(date: Date, index: number) {
     const dateStr = toDateString(date);
     const summary = daySummaries.get(dateStr);
-    const past = isPastDay(date);
+    const past = isPastDay(date, today);
     const isToday = isSameDay(date, today);
     const hasWeather = !!summary && summary.hourScores.length > 0;
     const beyond16Days = !hasWeather && !past;
@@ -161,8 +163,8 @@ export default function CalendarScreen() {
       ? nightFlyingEnabled
         ? summary.hourScores.map((h) => scoreToColor(h.score))
         : (() => {
-            const dawnHour = summary.dawn.getHours();
-            const duskHour = summary.dusk.getHours();
+            const dawnHour = zonedHour(summary.dawn, summary.timeZone);
+            const duskHour = zonedHour(summary.dusk, summary.timeZone);
             const daytime = summary.hourScores.filter(
               (h) => h.hour >= dawnHour && h.hour <= duskHour
             );

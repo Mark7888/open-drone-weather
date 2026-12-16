@@ -32,6 +32,12 @@ npx expo start
 
 Scan the QR code with the Expo Go app, or press `a` / `i` to open it in an Android emulator or iOS simulator.
 
+Run the unit tests (the scoring and time-zone logic in `lib/`) with:
+
+```bash
+npm test
+```
+
 ## Building an APK
 
 Builds use [EAS](https://docs.expo.dev/build/introduction/). To build a debug APK on your machine (needs the Android SDK and an Expo account):
