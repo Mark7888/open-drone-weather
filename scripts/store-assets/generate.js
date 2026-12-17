@@ -4,7 +4,7 @@
 //   phone/NN-*.png             1080×1920 (9:16)
 //   tablet-7/NN-*.png          1080×1920 (9:16)
 //   tablet-10/NN-*.png         1440×2560 (9:16)
-// and the README's weather map showcase, docs/screenshots/showcase-map.png.
+// and the README's showcases, docs/screenshots/showcase-{dark,light,map}.png.
 //
 // Every screen is the real app (its web build) with sample data from
 // sample-data.js; the layout around it is plain HTML/CSS. See README.md.
@@ -229,14 +229,20 @@ function featureGraphicPage() {
   </body></html>`;
 }
 
-// README image: three phones on the Map tab, the middle one raised.
-function mapShowcasePage() {
+// README images: three phones, the middle one raised.
+const SHOWCASES = {
+  'showcase-dark.png': { theme: 'dark', files: ['phone-dark-forecast.png', 'phone-dark-blocked.png', 'phone-dark-settings.png'] },
+  'showcase-light.png': { theme: 'light', files: ['phone-light-forecast.png', 'phone-light-day.png', 'phone-light-drones.png'] },
+  'showcase-map.png': { theme: 'dark', files: ['phone-light-map-temperature.png', 'phone-dark-map-score.png', 'phone-light-map-wind.png'] },
+};
+
+function showcasePage({ theme, files: [left, middle, right] }) {
   const phone = (file, top) => `<div class="handset" style="margin-top:${top}px"><div class="screen"><img src="${img(path.join(RAW, file))}">${statusBar(file.includes('-dark-'), 'phone')}</div></div>`;
   return `<!DOCTYPE html><html><head><style>
     * { box-sizing: border-box; }
     body { margin: 0; width: 1800px; height: 1180px; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; gap: 84px;
-      background: radial-gradient(100% 80% at 50% 0%, #1f5a8a 0%, #0d2338 55%, #070d16 100%); font-family: 'Inter Display', Inter, sans-serif; }
-    .handset { padding: 14px; border-radius: 60px; background: #05070b; box-shadow: 0 30px 70px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(255,255,255,0.08); }
+      background: ${BACKGROUNDS[theme].bg}; font-family: 'Inter Display', Inter, sans-serif; }
+    .handset { padding: 14px; border-radius: 60px; background: ${BACKGROUNDS[theme].frame}; box-shadow: 0 30px 70px rgba(0,0,0,${theme === 'dark' ? 0.55 : 0.28}), inset 0 0 0 2px rgba(255,255,255,0.08); }
     .screen { position: relative; width: 412px; height: 892px; border-radius: 46px; overflow: hidden; }
     .screen img { width: 100%; height: 100%; display: block; }
     .status { position: absolute; top: 0; left: 0; right: 0; height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0; font: 600 15px Inter, sans-serif; }
@@ -244,9 +250,9 @@ function mapShowcasePage() {
     .icons { display: flex; gap: 5px; align-items: center; } .icons i { width: 14px; height: 10px; border-radius: 2px; background: currentColor; opacity: 0.9; }
     .icons b { width: 22px; height: 11px; border-radius: 3px; border: 2px solid currentColor; background: linear-gradient(90deg, currentColor 70%, transparent 70%); }
   </style></head><body>
-    ${phone('phone-light-map-temperature.png', 130)}
-    ${phone('phone-dark-map-score.png', 84)}
-    ${phone('phone-light-map-wind.png', 130)}
+    ${phone(left, 130)}
+    ${phone(middle, 84)}
+    ${phone(right, 130)}
   </body></html>`;
 }
 
@@ -290,7 +296,9 @@ async function render(browser, html, [w, h], file) {
       }
     }
     await render(browser, featureGraphicPage(), [1024, 500], path.join(OUT, 'feature-graphic.png'));
-    await render(browser, mapShowcasePage(), [1800, 1180], path.join(ROOT, 'docs/screenshots/showcase-map.png'));
+    for (const [name, spec] of Object.entries(SHOWCASES)) {
+      await render(browser, showcasePage(spec), [1800, 1180], path.join(ROOT, 'docs/screenshots', name));
+    }
     console.log(`Done: ${path.relative(ROOT, OUT)}/`);
   } finally {
     await browser.close();

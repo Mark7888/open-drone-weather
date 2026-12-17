@@ -9,7 +9,7 @@
 | 7-inch tablet screenshots | `tablet-7/01-…08-*.png` | 1080×1920 |
 | 10-inch tablet screenshots | `tablet-10/01-…08-*.png` | 1440×2560 |
 
-It also makes the README's weather map image, `docs/screenshots/showcase-map.png`.
+It also makes the README's three-phone showcases, `docs/screenshots/showcase-dark.png`, `showcase-light.png` and `showcase-map.png` (`SHOWCASES` in `generate.js`).
 
 Every screen is the real app: the script builds its web version, opens it in a
 phone- or tablet-sized browser and takes screenshots. Only the data is made up
