@@ -4,7 +4,8 @@
 //   phone/NN-*.png             1080×1920 (9:16)
 //   tablet-7/NN-*.png          1080×1920 (9:16)
 //   tablet-10/NN-*.png         1440×2560 (9:16)
-// and the README's showcases, docs/screenshots/showcase-{dark,light,map}.png.
+// and the README's showcases, docs/screenshots/showcase-{dark,light,map}.png,
+// and its demo GIF, docs/screenshots/demo.gif (needs ffmpeg).
 //
 // Every screen is the real app (its web build) with sample data from
 // sample-data.js; the layout around it is plain HTML/CSS. See README.md.
@@ -132,6 +133,7 @@ async function capture(browser, deviceName, theme) {
   await home(); await snap('forecast');
   await openDay('12'); await dragTo(10.5); await snap('day');
   await home(); await openDay('13'); await dragTo(17.5); await snap('blocked');
+  if (deviceName === 'phone' && theme === 'dark') await recordDemo(page, home, vw, vh);
   await page.goto(url('/drones')); await page.getByText('Drone Profiles').waitFor(); await page.waitForTimeout(500); await snap('drones');
   // The custom profile's row holds two nested buttons: edit (pencil), then delete.
   await page.locator('div[tabindex]').filter({ hasText: 'My Mini 4 Pro' }).last().locator('div[tabindex]').first().click();
@@ -159,6 +161,45 @@ async function capture(browser, deviceName, theme) {
   await page.mouse.up();
   await page.getByText('07:00', { exact: true }).waitFor(); await mapSettled(); await snap('map-score');
   await ctx.close();
+}
+
+// The README's demo GIF: open the forecast, tap a day, scrub through its hours
+// to a blocked one. Each frame is a screenshot plus where the finger is
+// (CSS px of the page, or null) and how long the frame shows (ms).
+const DEMO = path.join(RAW, 'demo');
+async function recordDemo(page, home, vw, vh) {
+  fs.mkdirSync(DEMO, { recursive: true });
+  const frames = [];
+  const shot = async (ms, touch = null) => {
+    const file = path.join(DEMO, `raw-${String(frames.length).padStart(2, '0')}.png`);
+    await page.screenshot({ path: file });
+    frames.push({ file, ms, touch });
+  };
+  await home(); await shot(2200);
+  const day = await page.getByText('13', { exact: true }).first().boundingBox();
+  const tap = { x: day.x + day.width / 2, y: day.y + day.height / 2 };
+  await shot(240, tap);
+  await page.mouse.click(tap.x, tap.y); await page.getByText('/ 100').waitFor(); await page.waitForTimeout(600);
+  await shot(120, tap);
+  await shot(920);
+  // Drag the hour pointer (which opens at 12:00) up to the morning, then down to a rainy evening
+  const label = await page.getByText('12:00', { exact: true }).boundingBox();
+  const x = vw / 2, y0 = label.y + label.height / 2;
+  const yAt = (hour) => y0 + (hour - 12) * (vh * 0.45) / 24;
+  await page.mouse.move(x, y0); await page.mouse.down();
+  const glide = async (from, to, steps) => {
+    for (let i = 1; i <= steps; i++) {
+      const y = yAt(from + (to - from) * i / steps);
+      await page.mouse.move(x, y); await page.waitForTimeout(40);
+      await shot(i % 4 === 0 ? 120 : 80, { x, y });
+    }
+  };
+  await glide(12, 6.4, 12);
+  frames[frames.length - 1].ms = 720;
+  await glide(6.4, 17.3, 21);
+  await page.mouse.up(); await page.waitForTimeout(500);
+  await shot(2400);
+  fs.writeFileSync(path.join(DEMO, 'frames.json'), JSON.stringify(frames));
 }
 
 const img = (file) => `data:image/png;base64,${fs.readFileSync(file).toString('base64')}`;
@@ -256,6 +297,48 @@ function showcasePage({ theme, files: [left, middle, right] }) {
   </body></html>`;
 }
 
+// One GIF frame: drones and settings on the sides, the demo in the middle.
+function demoFramePage(frame) {
+  const side = 300 / 412, mid = 320 / 412; // screen width / CSS px of the capture
+  const handset = (file, k, left, top, touch) => `<div class="handset" style="left:${left}px;top:${top}px"><div class="screen" style="width:${412 * k}px;height:${892 * k}px">`
+    + `<img src="${img(file)}">${statusBar(true, 'phone')}`
+    + (touch ? `<div class="touch" style="left:${touch.x * k}px;top:${touch.y * k}px"></div>` : '') + '</div></div>';
+  return `<!DOCTYPE html><html><head><style>
+    * { box-sizing: border-box; }
+    body { margin: 0; width: 1100px; height: 792px; overflow: hidden; position: relative; background: ${BACKGROUNDS.dark.bg}; font-family: 'Inter Display', Inter, sans-serif; }
+    .handset { position: absolute; padding: 10px; border-radius: 44px; background: ${BACKGROUNDS.dark.frame}; box-shadow: 0 24px 50px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(255,255,255,0.08); }
+    .screen { position: relative; border-radius: 34px; overflow: hidden; }
+    .screen img { width: 100%; height: 100%; display: block; }
+    .touch { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(255,255,255,0.55); border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+    .status { position: absolute; top: 0; left: 0; right: 0; height: 32px; display: flex; justify-content: space-between; align-items: center; padding: 4px 22px 0; font: 600 11px Inter, sans-serif; }
+    .status.phone::after { content: ''; position: absolute; left: 50%; top: 9px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #000; }
+    .icons { display: flex; gap: 4px; align-items: center; } .icons i { width: 10px; height: 7px; border-radius: 1px; background: currentColor; opacity: 0.9; }
+    .icons b { width: 16px; height: 8px; border-radius: 2px; border: 1.5px solid currentColor; background: linear-gradient(90deg, currentColor 70%, transparent 70%); }
+  </style></head><body>
+    ${handset(path.join(RAW, 'phone-dark-drones.png'), side, 35, 60)}
+    ${handset(path.join(RAW, 'phone-dark-settings.png'), side, 745, 60)}
+    ${handset(frame.file, mid, 380, 25, frame.touch)}
+  </body></html>`;
+}
+
+// Renders the demo frames and joins them into a GIF with ffmpeg (palette made from all frames).
+async function renderDemo(browser, file) {
+  try { execSync('ffmpeg -version', { stdio: 'ignore' }); } catch {
+    console.warn('ffmpeg not found: skipping the demo GIF'); return;
+  }
+  const frames = JSON.parse(fs.readFileSync(path.join(DEMO, 'frames.json'), 'utf8'));
+  const list = [];
+  for (const [i, frame] of frames.entries()) {
+    const out = path.join(DEMO, `frame-${String(i).padStart(2, '0')}.png`);
+    await render(browser, demoFramePage(frame), [1100, 792], out);
+    list.push(`file '${out}'`, `duration ${frame.ms / 1000}`);
+  }
+  list.push(list[list.length - 2]); // the concat demuxer drops the last duration otherwise
+  fs.writeFileSync(path.join(DEMO, 'frames.txt'), list.join('\n'));
+  execSync(`ffmpeg -y -loglevel error -f concat -safe 0 -i "${path.join(DEMO, 'frames.txt')}" -fps_mode vfr `
+    + `-vf "split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" -loop 0 "${file}"`);
+}
+
 async function render(browser, html, [w, h], file) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   await page.setContent(html, { waitUntil: 'load' });
@@ -296,6 +379,7 @@ async function render(browser, html, [w, h], file) {
       }
     }
     await render(browser, featureGraphicPage(), [1024, 500], path.join(OUT, 'feature-graphic.png'));
+    await renderDemo(browser, path.join(ROOT, 'docs/screenshots/demo.gif'));
     for (const [name, spec] of Object.entries(SHOWCASES)) {
       await render(browser, showcasePage(spec), [1800, 1180], path.join(ROOT, 'docs/screenshots', name));
     }
