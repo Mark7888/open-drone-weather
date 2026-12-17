@@ -63,7 +63,19 @@ lib/map/        Weather map grid, loading within the API limits, colour scales
 store/          Zustand stores (settings, drones, locations, weather)
 constants/      Scoring weights and thresholds, built-in drone presets
 theme/          Light and dark colours
+locales/        Translations, one JSON file per language
+lib/i18n/       Loads the translations and picks the user's language
 ```
+
+## Adding a language
+
+Every string the app shows comes from a JSON file in `locales/`. To add a language, copy `locales/en.json` to `locales/<code>.json` (for example `de.json` or `pt-BR.json`) and translate the values. That's all: the app finds every file in that folder when it is built, and the new language shows up in the language list on first start and in Settings → Language.
+
+- `"language"` is the language's name in itself, as it appears in the list (for example `"Deutsch"`). Files without it are skipped.
+- `"dateLocale"` (optional) is the [BCP 47](https://en.wikipedia.org/wiki/IETF_language_tag) locale used to format dates (for example `"de-DE"`). It defaults to the file name.
+- Keep the keys as they are and translate only the values. Keep `{{placeholders}}` such as `{{time}}` or `{{name}}` in the text: the app fills them in.
+- A key you leave out falls back to English, so a partial translation still works.
+- Language files are bundled at build time, so restart `npx expo start` after adding one.
 
 ## How scoring works
 

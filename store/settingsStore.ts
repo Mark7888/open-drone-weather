@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import * as SecureStore from 'expo-secure-store';
@@ -30,11 +31,14 @@ const secureStorage = {
 };
 
 interface SettingsState {
+  /** Chosen language code (a file name in /locales); null until the user picks one on first start. */
+  language: string | null;
   units: UnitsSettings;
   themeOverride: ThemeOverride;
   goldenHourEnabled: boolean;
   nightFlyingEnabled: boolean;
   hideDronePresets: boolean;
+  setLanguage: (language: string) => void;
   setTemperatureUnit: (unit: UnitsSettings['temperature']) => void;
   setWindUnit: (unit: UnitsSettings['wind']) => void;
   setDistanceUnit: (unit: UnitsSettings['distance']) => void;
@@ -47,11 +51,13 @@ interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
+      language: null,
       units: { temperature: 'C', wind: 'kmh', distance: 'km' },
       themeOverride: 'system',
       goldenHourEnabled: true,
       nightFlyingEnabled: false,
       hideDronePresets: false,
+      setLanguage: (language) => set({ language }),
       setTemperatureUnit: (unit) => set((s) => ({ units: { ...s.units, temperature: unit } })),
       setWindUnit: (unit) => set((s) => ({ units: { ...s.units, wind: unit } })),
       setDistanceUnit: (unit) => set((s) => ({ units: { ...s.units, distance: unit } })),
@@ -66,3 +72,13 @@ export const useSettingsStore = create<SettingsState>()(
     }
   )
 );
+
+/** True once the saved settings have been read back from storage. */
+export function useSettingsHydrated(): boolean {
+  const [hydrated, setHydrated] = useState(() => useSettingsStore.persist.hasHydrated());
+  useEffect(() => {
+    if (useSettingsStore.persist.hasHydrated()) setHydrated(true);
+    return useSettingsStore.persist.onFinishHydration(() => setHydrated(true));
+  }, []);
+  return hydrated;
+}

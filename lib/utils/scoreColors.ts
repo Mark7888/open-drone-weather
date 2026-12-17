@@ -1,4 +1,5 @@
 import { ScoreColors } from '../../theme/colors';
+import { translate } from '../i18n';
 
 export function scoreToColor(score: number): string {
   if (score >= 85) return ScoreColors.excellent;
@@ -8,12 +9,13 @@ export function scoreToColor(score: number): string {
   return ScoreColors.blocked;
 }
 
+/** Score band name in the chosen language. */
 export function scoreToLabel(score: number): string {
-  if (score >= 85) return 'Excellent';
-  if (score >= 65) return 'Good';
-  if (score >= 40) return 'Marginal';
-  if (score >= 1) return 'Poor';
-  return 'Blocked';
+  if (score >= 85) return translate('score.excellent');
+  if (score >= 65) return translate('score.good');
+  if (score >= 40) return translate('score.marginal');
+  if (score >= 1) return translate('score.poor');
+  return translate('score.blocked');
 }
 
 /**

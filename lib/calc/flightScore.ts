@@ -67,7 +67,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
   if (weather.precipitationProbability >= RAIN_PROBABILITY_THRESHOLD || isRainCode) {
     if (weather.precipitationProbability >= RAIN_PROBABILITY_THRESHOLD) {
       blockerReasons.push({
-        factor: 'Rain probability',
+        factor: 'rainProbability',
         rawValue: weather.precipitationProbability,
         threshold: RAIN_PROBABILITY_THRESHOLD,
         unit: '%',
@@ -75,7 +75,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
     }
     if (isRainCode) {
       blockerReasons.push({
-        factor: 'Weather condition',
+        factor: 'weatherCondition',
         rawValue: weather.weatherCode,
         threshold: 0,
         unit: 'WMO code',
@@ -85,7 +85,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
 
   if (weather.windSpeed80m > drone.maxWindSpeed80m) {
     blockerReasons.push({
-      factor: 'Wind at 80m',
+      factor: 'wind80m',
       rawValue: weather.windSpeed80m,
       threshold: drone.maxWindSpeed80m,
       unit: 'km/h',
@@ -94,7 +94,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
 
   if (weather.windGust80m > drone.maxGustSpeed) {
     blockerReasons.push({
-      factor: 'Wind gust at 80m',
+      factor: 'windGust80m',
       rawValue: weather.windGust80m,
       threshold: drone.maxGustSpeed,
       unit: 'km/h',
@@ -103,7 +103,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
 
   if (weather.temperature < drone.minTemperature) {
     blockerReasons.push({
-      factor: 'Temperature too cold',
+      factor: 'tooCold',
       rawValue: weather.temperature,
       threshold: drone.minTemperature,
       unit: '°C',
@@ -112,7 +112,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
 
   if (weather.temperature > drone.maxTemperature) {
     blockerReasons.push({
-      factor: 'Temperature too hot',
+      factor: 'tooHot',
       rawValue: weather.temperature,
       threshold: drone.maxTemperature,
       unit: '°C',
@@ -126,56 +126,56 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
   // Step 2: Soft scoring
   const factors: FactorScore[] = [
     {
-      factor: 'Wind at 80m',
+      factor: 'wind80m',
       rawValue: weather.windSpeed80m,
       subScore: calcWindSubScore(weather.windSpeed80m, drone.maxWindSpeed80m),
       weight: SCORING_WEIGHTS.wind80m,
       contribution: 0,
     },
     {
-      factor: 'Gusts at 80m',
+      factor: 'gust80m',
       rawValue: weather.windGust80m,
       subScore: calcWindSubScore(weather.windGust80m, drone.maxGustSpeed),
       weight: SCORING_WEIGHTS.gust80m,
       contribution: 0,
     },
     {
-      factor: 'Wind at 120m',
+      factor: 'wind120m',
       rawValue: weather.windSpeed120m,
       subScore: calcWindSubScore(weather.windSpeed120m, drone.maxWindSpeed120m),
       weight: SCORING_WEIGHTS.wind120m,
       contribution: 0,
     },
     {
-      factor: 'Wind at surface',
+      factor: 'wind10m',
       rawValue: weather.windSpeed10m,
       subScore: calcWindSubScore(weather.windSpeed10m, drone.maxWindSpeed10m),
       weight: SCORING_WEIGHTS.wind10m,
       contribution: 0,
     },
     {
-      factor: 'Temperature',
+      factor: 'temperature',
       rawValue: weather.temperature,
       subScore: calcTemperatureSubScore(weather.temperature, drone),
       weight: SCORING_WEIGHTS.temperature,
       contribution: 0,
     },
     {
-      factor: 'Humidity',
+      factor: 'humidity',
       rawValue: weather.humidity,
       subScore: calcHumiditySubScore(weather.humidity, drone.maxHumidity),
       weight: SCORING_WEIGHTS.humidity,
       contribution: 0,
     },
     {
-      factor: 'Cloud cover',
+      factor: 'cloudCover',
       rawValue: weather.cloudCover,
       subScore: calcCloudSubScore(weather.cloudCover),
       weight: SCORING_WEIGHTS.cloudCover,
       contribution: 0,
     },
     {
-      factor: 'Visibility',
+      factor: 'visibility',
       rawValue: weather.visibility,
       subScore: calcVisibilitySubScore(weather.visibility),
       weight: SCORING_WEIGHTS.visibility,
@@ -214,16 +214,16 @@ export function scoreDay(
   // When night flying is disabled, block all hours outside dawn–dusk
   const dawnHour = sunTimes.dawn.getHours();
   const duskHour = sunTimes.dusk.getHours();
-  const hourScores = nightFlyingEnabled
+  const hourScores: HourScore[] = nightFlyingEnabled
     ? rawHourScores
-    : rawHourScores.map((hs) => {
+    : rawHourScores.map((hs): HourScore => {
         if (hs.hour < dawnHour || hs.hour > duskHour) {
           return {
             ...hs,
             score: 0,
             blocked: true,
             blockerReasons: [
-              { factor: 'Night flying disabled', rawValue: hs.hour, threshold: dawnHour, unit: 'h' },
+              { factor: 'nightFlying', rawValue: hs.hour, threshold: dawnHour, unit: 'h' },
             ],
             factorBreakdown: [],
           };

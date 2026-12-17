@@ -1,51 +1,58 @@
-type WmoVariant = { description: string; icon: string };
-type WmoEntry = { day: WmoVariant; night: WmoVariant };
+import { translate } from '../i18n';
 
-/** Creates an entry where the day and night variants differ. */
-const e = (dayDesc: string, nightDesc: string, dayIcon: string, nightIcon: string): WmoEntry => ({
-  day: { description: dayDesc, icon: dayIcon },
-  night: { description: nightDesc, icon: nightIcon },
+type WmoEntry = { dayIcon: string; nightIcon: string; hasNightText: boolean };
+
+/**
+ * Creates an entry whose night icon differs. With `hasNightText`, the night
+ * text differs too, under the key "weather.<code>_night".
+ */
+const e = (dayIcon: string, nightIcon: string, hasNightText: boolean = true): WmoEntry => ({
+  dayIcon,
+  nightIcon,
+  hasNightText,
 });
 
 /** Creates an entry where the day and night variants are the same. */
-const es = (description: string, icon: string): WmoEntry =>
-  e(description, description, icon, icon);
+const es = (icon: string): WmoEntry => ({ dayIcon: icon, nightIcon: icon, hasNightText: false });
 
-/** WMO weather code → day/night description and MaterialCommunityIcons icon name. */
+/**
+ * WMO weather code → day/night MaterialCommunityIcons icon name. The
+ * descriptions are translations under "weather.<code>" (and "weather.<code>_night").
+ */
 const WMO_DATA: Record<number, WmoEntry> = {
-  0:  e('Sunny',        'Clear',        'weather-sunny',         'weather-night'),
-  1:  e('Mainly Sunny', 'Mainly Clear', 'weather-sunny',         'weather-night'),
-  2:  e('Partly Cloudy','Partly Cloudy','weather-partly-cloudy', 'weather-night-partly-cloudy'),
-  3:  es('Cloudy',                      'weather-cloudy'),
-  45: es('Foggy',                       'weather-fog'),
-  48: es('Rime Fog',                    'weather-fog'),
-  51: es('Light Drizzle',               'weather-rainy'),
-  53: es('Drizzle',                     'weather-rainy'),
-  55: es('Heavy Drizzle',               'weather-rainy'),
-  56: es('Light Freezing Drizzle',      'weather-rainy'),
-  57: es('Freezing Drizzle',            'weather-rainy'),
-  61: es('Light Rain',                  'weather-pouring'),
-  63: es('Rain',                        'weather-pouring'),
-  65: es('Heavy Rain',                  'weather-pouring'),
-  66: es('Light Freezing Rain',         'weather-pouring'),
-  67: es('Freezing Rain',               'weather-pouring'),
-  71: es('Light Snow',                  'weather-snowy'),
-  73: es('Snow',                        'weather-snowy'),
-  75: es('Heavy Snow',                  'weather-snowy'),
-  77: es('Snow Grains',                 'weather-snowy'),
-  80: es('Light Showers',               'weather-rainy'),
-  81: es('Showers',                     'weather-rainy'),
-  82: es('Heavy Showers',               'weather-rainy'),
-  85: es('Light Snow Showers',          'weather-snowy'),
-  86: es('Snow Showers',                'weather-snowy'),
-  95: es('Thunderstorm',                'weather-lightning'),
-  96: es('Light Thunderstorms With Hail','weather-lightning'),
-  99: es('Thunderstorm With Hail',      'weather-lightning'),
+  0:  e('weather-sunny',         'weather-night'),
+  1:  e('weather-sunny',         'weather-night'),
+  2:  e('weather-partly-cloudy', 'weather-night-partly-cloudy', false),
+  3:  es('weather-cloudy'),
+  45: es('weather-fog'),
+  48: es('weather-fog'),
+  51: es('weather-rainy'),
+  53: es('weather-rainy'),
+  55: es('weather-rainy'),
+  56: es('weather-rainy'),
+  57: es('weather-rainy'),
+  61: es('weather-pouring'),
+  63: es('weather-pouring'),
+  65: es('weather-pouring'),
+  66: es('weather-pouring'),
+  67: es('weather-pouring'),
+  71: es('weather-snowy'),
+  73: es('weather-snowy'),
+  75: es('weather-snowy'),
+  77: es('weather-snowy'),
+  80: es('weather-rainy'),
+  81: es('weather-rainy'),
+  82: es('weather-rainy'),
+  85: es('weather-snowy'),
+  86: es('weather-snowy'),
+  95: es('weather-lightning'),
+  96: es('weather-lightning'),
+  99: es('weather-lightning'),
 };
 
 /**
- * Returns the human-readable description and MaterialCommunityIcons icon name
- * for a given WMO weather code.
+ * Returns the human-readable description (in the chosen language) and
+ * MaterialCommunityIcons icon name for a given WMO weather code.
  *
  * @param code    WMO weather code
  * @param isNight Whether to use the night-time variant (default: false)
@@ -56,7 +63,8 @@ export function getWmoInfo(
 ): { description: string; icon: string } {
   const entry = WMO_DATA[code];
   if (!entry) {
-    return { description: `WMO ${code}`, icon: 'weather-cloudy' };
+    return { description: translate('weather.unknown', { code }), icon: 'weather-cloudy' };
   }
-  return isNight ? entry.night : entry.day;
+  const textKey = isNight && entry.hasNightText ? `weather.${code}_night` : `weather.${code}`;
+  return { description: translate(textKey), icon: isNight ? entry.nightIcon : entry.dayIcon };
 }

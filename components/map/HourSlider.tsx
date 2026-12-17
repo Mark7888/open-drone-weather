@@ -2,6 +2,7 @@ import React, { useCallback, useRef } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import type { ColorTheme } from '../../theme/colors';
+import { useTranslation } from '../../lib/i18n';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const TICKS = [0, 6, 12, 18];
@@ -23,6 +24,7 @@ interface HourSliderProps {
 
 /** 24 hour steps; drag or tap along the track to pick one. */
 export function HourSlider({ hour, nowHour, onChange, colors }: HourSliderProps) {
+  const { t } = useTranslation();
   const minHour = nowHour ?? 0;
   const trackWidth = useRef(0);
   // Gesture callbacks read the latest values without being recreated on every hour change
@@ -56,7 +58,7 @@ export function HourSlider({ hour, nowHour, onChange, colors }: HourSliderProps)
         <Text style={[styles.hourText, { color: colors.textPrimary }]}>{formatHour(hour)}</Text>
         {nowHour !== undefined && hour !== nowHour && (
           <TouchableOpacity onPress={() => onChange(nowHour)} hitSlop={8}>
-            <Text style={[styles.nowText, { color: colors.tabBarActive }]}>Now</Text>
+            <Text style={[styles.nowText, { color: colors.tabBarActive }]}>{t('common.now')}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -69,7 +71,7 @@ export function HourSlider({ hour, nowHour, onChange, colors }: HourSliderProps)
           }}
           accessible
           accessibilityRole="adjustable"
-          accessibilityLabel="Hour"
+          accessibilityLabel={t('map.hour')}
           accessibilityValue={{ text: formatHour(hour) }}
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}

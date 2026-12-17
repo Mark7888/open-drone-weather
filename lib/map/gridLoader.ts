@@ -275,7 +275,7 @@ export class GridLoader {
         // Retry these points once the window resets, unless the view moved on
         if (this.current === request) this.queue = [...batch, ...this.queue];
       } else {
-        this.lastError = e instanceof Error && e.message ? e.message : 'Failed to load the weather grid';
+        this.lastError = e instanceof Error && e.message ? e.message : '';
         // Stop this view; panning, changing the date or retry() starts again
         if (this.current === request) this.queue = [];
       }

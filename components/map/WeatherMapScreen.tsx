@@ -34,7 +34,7 @@ import {
   layerLegend,
   layerUnit,
   type MapMode,
-  SCORE_LEGEND,
+  scoreLegend,
   WEATHER_LAYERS,
   type WeatherLayerId,
 } from '../../lib/map/layers';
@@ -42,6 +42,7 @@ import { addDaysToDateString, nowAtOffset } from '../../lib/utils/time';
 import { HourSlider } from './HourSlider';
 import { MapLegend } from './MapLegend';
 import { GridOverlay, LocationMarker } from './MapOverlays';
+import { TFunction, useTranslation } from '../../lib/i18n';
 
 // OpenFreeMap: free vector basemaps without an API key (OpenMapTiles schema, OpenStreetMap data)
 const LIGHT_STYLE = 'https://tiles.openfreemap.org/styles/positron';
@@ -57,7 +58,7 @@ const PREFETCH_DAYS = 2;
 /** Wait for the map to settle before loading a new view. */
 const REGION_DEBOUNCE_MS = 250;
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const EMPTY_GEOJSON = JSON.stringify({ type: 'FeatureCollection', features: [] });
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -80,10 +81,10 @@ function deviceTimeZone(): string {
   }
 }
 
-function dateChipLabel(date: string, index: number): string {
-  if (index === 0) return 'Today';
+function dateChipLabel(date: string, index: number, t: TFunction): string {
+  if (index === 0) return t('common.today');
   const [y, m, d] = date.split('-').map(Number);
-  return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d}`;
+  return `${t(`common.weekdays.${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}`)} ${d}`;
 }
 
 function formatCountdown(ms: number): string {
@@ -104,6 +105,7 @@ export default function WeatherMapScreen() {
   const hideDronePresets = useSettingsStore((s) => s.hideDronePresets);
   const colors = getColors(themeOverride, systemScheme);
   const dark = colors === darkColors;
+  const { t } = useTranslation();
 
   const activeLocation = useLocationStore((s) => s.active);
   const weatherData = useWeatherStore((s) => s.data);
@@ -272,7 +274,10 @@ export default function WeatherMapScreen() {
     scoreCache,
   ]);
 
-  const locationName = activeLocation?.customName ?? activeLocation?.placeName ?? 'Select location';
+  const locationName =
+    activeLocation?.customName ??
+    (activeLocation?.isGPS ? t('location.myLocation') : activeLocation?.placeName) ??
+    t('common.selectLocation');
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -292,7 +297,7 @@ export default function WeatherMapScreen() {
           </View>
           <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textSecondary} />
         </TouchableOpacity>
-        <ModeSwitch mode={mode} onChange={setMode} colors={colors} />
+        <ModeSwitch mode={mode} onChange={setMode} colors={colors} t={t} />
       </View>
 
       {/* Map */}
@@ -326,13 +331,13 @@ export default function WeatherMapScreen() {
           <View style={styles.placeholder}>
             <MaterialCommunityIcons name="map-search-outline" size={48} color={colors.textSecondary} />
             <Text style={[styles.placeholderText, { color: colors.textSecondary }]}>
-              Choose a location, or allow location access, to see the weather map.
+              {t('map.chooseLocationHint')}
             </Text>
             <TouchableOpacity
               style={[styles.placeholderButton, { backgroundColor: colors.tabBarActive }]}
               onPress={() => router.push('/location-search')}
             >
-              <Text style={styles.placeholderButtonText}>Choose location</Text>
+              <Text style={styles.placeholderButtonText}>{t('map.chooseLocation')}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -342,8 +347,8 @@ export default function WeatherMapScreen() {
             {styleFailed ? (
               <StatusChip
                 icon="map-marker-alert-outline"
-                text="Couldn't load the base map"
-                actionLabel="Retry"
+                text={t('map.baseMapFailed')}
+                actionLabel={t('common.retry')}
                 onAction={() => {
                   setStyleFailed(false);
                   setMapKey((k) => k + 1);
@@ -366,7 +371,7 @@ export default function WeatherMapScreen() {
           <TouchableOpacity
             style={[styles.recenter, { backgroundColor: colors.surface, borderColor: colors.border }]}
             onPress={recenter}
-            accessibilityLabel="Centre on forecast location"
+            accessibilityLabel={t('map.recenter')}
           >
             <MaterialCommunityIcons name="crosshairs-gps" size={22} color={colors.tabBarActive} />
           </TouchableOpacity>
@@ -378,7 +383,7 @@ export default function WeatherMapScreen() {
         {mode === 'weather' ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
             {WEATHER_LAYERS.map((l) => (
-              <Chip key={l.id} label={l.label} active={l.id === layerId} onPress={() => setLayerId(l.id)} colors={colors} />
+              <Chip key={l.id} label={t(`map.layers.${l.id}`)} active={l.id === layerId} onPress={() => setLayerId(l.id)} colors={colors} />
             ))}
           </ScrollView>
         ) : (
@@ -405,10 +410,10 @@ export default function WeatherMapScreen() {
               colors={colors}
             />
           ) : activeDrone ? (
-            <MapLegend entries={SCORE_LEGEND} opacity={cellOpacity(dark)} colors={colors} />
+            <MapLegend entries={scoreLegend()} opacity={cellOpacity(dark)} colors={colors} />
           ) : (
             <Text style={[styles.hint, { color: colors.textSecondary }]}>
-              Add a drone profile to see flight scores.
+              {t('map.addDroneHint')}
             </Text>
           )}
         </View>
@@ -417,7 +422,7 @@ export default function WeatherMapScreen() {
           {dates.map((d, i) => (
             <Chip
               key={d}
-              label={dateChipLabel(d, i)}
+              label={dateChipLabel(d, i, t)}
               active={d === date}
               onPress={() => setSelectedDate(d)}
               colors={colors}
@@ -444,14 +449,16 @@ function ModeSwitch({
   mode,
   onChange,
   colors,
+  t,
 }: {
   mode: MapMode;
   onChange: (mode: MapMode) => void;
   colors: ColorTheme;
+  t: TFunction;
 }) {
   const options: { value: MapMode; label: string; icon: IconName }[] = [
-    { value: 'weather', label: 'Weather', icon: 'weather-partly-cloudy' },
-    { value: 'score', label: 'Drone Score', icon: 'quadcopter' },
+    { value: 'weather', label: t('map.modeWeather'), icon: 'weather-partly-cloudy' },
+    { value: 'score', label: t('map.modeScore'), icon: 'quadcopter' },
   ];
   return (
     <View style={[styles.modeSwitch, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
@@ -542,11 +549,12 @@ function StatusChip({
   );
 }
 
+/** Translation keys of the reasons a load can pause. */
 const PAUSE_TEXT: Record<GridPauseReason, string> = {
-  budget: 'Pacing requests to stay within the free API limit',
-  minute: 'Open-Meteo per-minute limit reached',
-  hour: 'Open-Meteo hourly limit reached',
-  day: 'Open-Meteo daily limit reached',
+  budget: 'map.status.pauseBudget',
+  minute: 'map.status.pauseMinute',
+  hour: 'map.status.pauseHour',
+  day: 'map.status.pauseDay',
 };
 
 function LoaderStatus({
@@ -562,6 +570,7 @@ function LoaderStatus({
   onRetry: () => void;
   colors: ColorTheme;
 }) {
+  const { t } = useTranslation();
   // Tick once a second while a pause counts down
   const [, setTick] = useState(0);
   const paused = status.kind === 'paused';
@@ -573,12 +582,15 @@ function LoaderStatus({
 
   switch (status.kind) {
     case 'loading':
-      return <StatusChip busy text={`Loading weather… ${status.remaining} left`} colors={colors} />;
+      return <StatusChip busy text={t('map.status.loading', { remaining: status.remaining })} colors={colors} />;
     case 'paused':
       return (
         <StatusChip
           icon="timer-sand"
-          text={`${PAUSE_TEXT[status.reason]}, resuming in ${formatCountdown(status.retryAt - Date.now())}`}
+          text={t('map.status.paused', {
+            reason: t(PAUSE_TEXT[status.reason]),
+            time: formatCountdown(status.retryAt - Date.now()),
+          })}
           colors={colors}
         />
       );
@@ -586,15 +598,15 @@ function LoaderStatus({
       return (
         <StatusChip
           icon="cloud-alert"
-          text={`Couldn't load weather: ${status.message}`}
-          actionLabel="Retry"
+          text={t('map.status.loadFailed', { message: status.message || t('map.status.gridFailed') })}
+          actionLabel={t('common.retry')}
           onAction={onRetry}
           colors={colors}
         />
       );
     case 'idle':
       return truncated ? (
-        <StatusChip icon="magnify-plus-outline" text="Zoom in to see the whole area" colors={colors} />
+        <StatusChip icon="magnify-plus-outline" text={t('map.status.zoomIn')} colors={colors} />
       ) : null;
   }
 }

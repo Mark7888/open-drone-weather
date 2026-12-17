@@ -56,7 +56,8 @@ interface DroneState {
   addProfile: (profile: DroneProfile) => void;
   updateProfile: (id: string, updates: Partial<DroneProfile>) => void;
   deleteProfile: (id: string) => void;
-  duplicatePreset: (id: string) => void;
+  /** Copies a preset as a custom profile, its name followed by `nameSuffix`, e.g. "(Custom)". */
+  duplicatePreset: (id: string, nameSuffix: string) => void;
 }
 
 export const useDroneStore = create<DroneState>()(
@@ -77,13 +78,13 @@ export const useDroneStore = create<DroneState>()(
             s.activeDroneId === id ? (newProfiles[0]?.id ?? '') : s.activeDroneId;
           return { profiles: newProfiles, activeDroneId: newActiveId };
         }),
-      duplicatePreset: (id) => {
+      duplicatePreset: (id, nameSuffix) => {
         const original = get().profiles.find((p) => p.id === id);
         if (!original) return;
         const newProfile: DroneProfile = {
           ...original,
           id: `custom-${Date.now()}`,
-          name: `${original.name} (Custom)`,
+          name: `${original.name} ${nameSuffix}`,
           isPreset: false,
         };
         set((s) => ({ profiles: [...s.profiles, newProfile] }));

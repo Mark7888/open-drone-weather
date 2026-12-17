@@ -41,15 +41,32 @@ export interface WeatherData {
 }
 
 // Scoring
+/** Scoring factor and blocker ids; their names are translations under "factors.<id>". */
+export type FactorKey =
+  | 'wind80m'
+  | 'gust80m'
+  | 'wind120m'
+  | 'wind10m'
+  | 'temperature'
+  | 'humidity'
+  | 'cloudCover'
+  | 'visibility'
+  | 'rainProbability'
+  | 'weatherCondition'
+  | 'windGust80m'
+  | 'tooCold'
+  | 'tooHot'
+  | 'nightFlying';
+
 export interface BlockerReason {
-  factor: string;
+  factor: FactorKey;
   rawValue: number;
   threshold: number;
   unit: string;
 }
 
 export interface FactorScore {
-  factor: string;
+  factor: FactorKey;
   rawValue: number;
   subScore: number;
   weight: number;

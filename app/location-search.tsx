@@ -22,6 +22,7 @@ import { getColors } from '../theme/colors';
 import { searchLocations, GeocodingResult } from '../lib/api/openMeteo';
 import { SavedLocation } from '../types';
 import * as Location from 'expo-location';
+import { useTranslation } from '../lib/i18n';
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -30,6 +31,7 @@ export default function LocationSearchScreen() {
   const systemScheme = useColorScheme();
   const themeOverride = useSettingsStore((s) => s.themeOverride);
   const colors = getColors(themeOverride, systemScheme);
+  const { t } = useTranslation();
 
   const saved = useLocationStore((s) => s.saved);
   const active = useLocationStore((s) => s.active);
@@ -101,11 +103,11 @@ export default function LocationSearchScreen() {
 
     Alert.alert(
       loc.placeName,
-      'What would you like to do?',
+      t('location.whatToDo'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Use without saving',
+          text: t('location.useWithoutSaving'),
           onPress: () => {
             setActive(loc);
             fetchWeather(loc);
@@ -113,7 +115,7 @@ export default function LocationSearchScreen() {
           },
         },
         {
-          text: 'Save & use',
+          text: t('location.saveAndUse'),
           onPress: () => {
             addSaved(loc);
             setActive(loc);
@@ -132,9 +134,9 @@ export default function LocationSearchScreen() {
   }
 
   function promptDelete(id: string, name: string) {
-    Alert.alert('Remove location', `Remove "${name}" from saved locations?`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => removeSaved(id) },
+    Alert.alert(t('location.removeTitle'), t('location.removeMessage', { name }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.remove'), style: 'destructive', onPress: () => removeSaved(id) },
     ]);
   }
 
@@ -164,7 +166,7 @@ export default function LocationSearchScreen() {
             ref={inputRef}
             value={query}
             onChangeText={setQuery}
-            placeholder="Search for a location…"
+            placeholder={t('location.searchPlaceholder')}
             placeholderTextColor={colors.textSecondary}
             style={[styles.searchInput, { color: colors.textPrimary }]}
             returnKeyType="search"
@@ -188,9 +190,9 @@ export default function LocationSearchScreen() {
             >
               <MaterialCommunityIcons name="crosshairs-gps" size={20} color={colors.tabBarActive} />
               <View style={styles.gpsTextContainer}>
-                <Text style={[styles.gpsPrimary, { color: colors.textPrimary }]}>My Location (GPS)</Text>
+                <Text style={[styles.gpsPrimary, { color: colors.textPrimary }]}>{t('location.gps')}</Text>
                 <Text style={[styles.gpsSecondary, { color: colors.textSecondary }]}>
-                  {gpsLoading ? 'Getting location…' : 'Use current location'}
+                  {gpsLoading ? t('location.gettingLocation') : t('location.useCurrent')}
                 </Text>
               </View>
               {gpsLoading ? (
@@ -203,11 +205,11 @@ export default function LocationSearchScreen() {
             {/* Search results or saved header */}
             {query.trim() ? (
               results.length === 0 && !searching ? (
-                <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>No results found</Text>
+                <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>{t('location.noResults')}</Text>
               ) : null
             ) : (
               saved.length > 0 && (
-                <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Saved Locations</Text>
+                <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>{t('location.saved')}</Text>
               )
             )}
 

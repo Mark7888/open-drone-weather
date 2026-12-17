@@ -27,7 +27,8 @@ import { scoreToColor, scoreToLabel } from '../../lib/utils/scoreColors';
 import { fromDateString, formatDateLong, formatTime, hourFraction } from '../../lib/utils/time';
 import { convertTemperature, temperatureLabel, convertWind, windLabel, formatVisibility } from '../../lib/utils/units';
 import { getWmoInfo } from '../../lib/utils/wmoUtils';
-import { FactorScore, BlockerReason } from '../../types';
+import { FactorScore, BlockerReason, FactorKey } from '../../types';
+import { TFunction, useTranslation } from '../../lib/i18n';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const STRIP_HEIGHT = SCREEN_HEIGHT * 0.45;
@@ -46,6 +47,7 @@ export default function DayDetailScreen() {
   const units = useSettingsStore((s) => s.units);
   const colors = getColors(themeOverride, systemScheme);
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
 
   const weatherData = useWeatherStore((s) => s.data);
   const profiles = useDroneStore((s) => s.profiles);
@@ -112,7 +114,7 @@ export default function DayDetailScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={[styles.noDataText, { color: colors.textSecondary }]}>No data for this day.</Text>
+        <Text style={[styles.noDataText, { color: colors.textSecondary }]}>{t('day.noData')}</Text>
       </View>
     );
   }
@@ -163,7 +165,7 @@ export default function DayDetailScreen() {
           {bestWindowLabel && (
             <View style={[styles.bestWindowChip, { backgroundColor: scoreToColor(summary.bestWindowScore ?? 0) + '33', borderColor: scoreToColor(summary.bestWindowScore ?? 0) }]}>
               <Text style={[styles.bestWindowText, { color: scoreToColor(summary.bestWindowScore ?? 0) }]}>
-                Best: {bestWindowLabel}
+                {t('day.best', { window: bestWindowLabel })}
               </Text>
             </View>
           )}
@@ -200,15 +202,15 @@ export default function DayDetailScreen() {
           <View style={[styles.nightOverlay, { top: duskY, height: Math.max(0, STRIP_HEIGHT - duskY), opacity: nightFlyingEnabled ? 0.4 : 0.85 }]} />
 
           {/* Sun event markers */}
-          <SunMarker y={sunriseY} label={`Sunrise ${formatTime(summary.sunrise)}`} icon="weather-sunset-up" color="#FFD54F" />
-          <SunMarker y={sunsetY} label={`Sunset ${formatTime(summary.sunset)}`} icon="weather-sunset-down" color="#FF8A65" />
-          <SunMarker y={dawnY} label={`Dawn ${formatTime(summary.dawn)}`} icon="weather-night" color="rgba(180,180,255,0.7)" dashed />
-          <SunMarker y={duskY} label={`Dusk ${formatTime(summary.dusk)}`} icon="weather-night" color="rgba(180,180,255,0.7)" dashed />
+          <SunMarker y={sunriseY} label={t('day.sunrise', { time: formatTime(summary.sunrise) })} icon="weather-sunset-up" color="#FFD54F" />
+          <SunMarker y={sunsetY} label={t('day.sunset', { time: formatTime(summary.sunset) })} icon="weather-sunset-down" color="#FF8A65" />
+          <SunMarker y={dawnY} label={t('day.dawn', { time: formatTime(summary.dawn) })} icon="weather-night" color="rgba(180,180,255,0.7)" dashed />
+          <SunMarker y={duskY} label={t('day.dusk', { time: formatTime(summary.dusk) })} icon="weather-night" color="rgba(180,180,255,0.7)" dashed />
 
           {goldenHourEnabled && (
             <>
-              <SunMarker y={goldenMorningY} label={`Golden hour ends ${formatTime(summary.goldenHourMorningEnd)}`} icon="white-balance-sunny" color="#FFB300" />
-              <SunMarker y={goldenEveningY} label={`Golden hour starts ${formatTime(summary.goldenHourEveningStart)}`} icon="white-balance-sunny" color="#FFB300" />
+              <SunMarker y={goldenMorningY} label={t('day.goldenHourEnds', { time: formatTime(summary.goldenHourMorningEnd) })} icon="white-balance-sunny" color="#FFB300" />
+              <SunMarker y={goldenEveningY} label={t('day.goldenHourStarts', { time: formatTime(summary.goldenHourEveningStart) })} icon="white-balance-sunny" color="#FFB300" />
             </>
           )}
 
@@ -246,13 +248,13 @@ export default function DayDetailScreen() {
 
           {/* Factor rows */}
           {currentHourScore.factorBreakdown.map((f) => (
-            <FactorRow key={f.factor} factor={f} colors={colors} units={units} warn120m={f.factor === 'Wind at 120m' && currentHourScore.warn120m} onWarnTap={() => setWarn120mTooltipVisible(true)} />
+            <FactorRow key={f.factor} factor={f} colors={colors} units={units} t={t} warn120m={f.factor === 'wind120m' && currentHourScore.warn120m} onWarnTap={() => setWarn120mTooltipVisible(true)} />
           ))}
 
           {currentHourScore.blocked && currentHourScore.factorBreakdown.length === 0 && (
             <View style={styles.noFactorsNote}>
               <Text style={[styles.noFactorsText, { color: colors.textSecondary }]}>
-                Score calculation stopped due to blockers below.
+                {t('day.stoppedByBlockers')}
               </Text>
             </View>
           )}
@@ -262,12 +264,12 @@ export default function DayDetailScreen() {
           {/* Blockers */}
           {currentHourScore.blocked ? (
             currentHourScore.blockerReasons.map((b, i) => (
-              <BlockerRow key={i} blocker={b} colors={colors} />
+              <BlockerRow key={i} blocker={b} colors={colors} t={t} />
             ))
           ) : (
             <View style={styles.noBlockerRow}>
               <MaterialCommunityIcons name="check-circle" size={16} color="#4CAF50" />
-              <Text style={[styles.noBlockerText, { color: colors.textSecondary }]}>No blockers active</Text>
+              <Text style={[styles.noBlockerText, { color: colors.textSecondary }]}>{t('day.noBlockers')}</Text>
             </View>
           )}
 
@@ -280,7 +282,7 @@ export default function DayDetailScreen() {
                 onPress={() => setShowCalcExplainer((v) => !v)}
               >
                 <Text style={[styles.explainerTitle, { color: colors.textSecondary }]}>
-                  How was this calculated?
+                  {t('day.howCalculated')}
                 </Text>
                 <MaterialCommunityIcons
                   name={showCalcExplainer ? 'chevron-up' : 'chevron-down'}
@@ -292,16 +294,20 @@ export default function DayDetailScreen() {
                 <View style={styles.explainerContent}>
                   {currentHourScore.factorBreakdown.map((f) => (
                     <View key={f.factor} style={styles.explainerRow}>
-                      <Text style={[styles.explainerFactor, { color: colors.textPrimary }]}>{f.factor}</Text>
+                      <Text style={[styles.explainerFactor, { color: colors.textPrimary }]}>{t(`factors.${f.factor}`)}</Text>
                       <Text style={[styles.explainerDetail, { color: colors.textSecondary }]}>
-                        sub-score {Math.round(f.subScore)} × {(f.weight * 100).toFixed(0)}% = {f.contribution.toFixed(1)}
+                        {t('day.subScore', {
+                          score: Math.round(f.subScore),
+                          weight: (f.weight * 100).toFixed(0),
+                          contribution: f.contribution.toFixed(1),
+                        })}
                       </Text>
                     </View>
                   ))}
                   <View style={[styles.divider, { backgroundColor: colors.border }]} />
                   <View style={[styles.explainerRow, { marginTop: 4 }]}>
                     <Text style={[styles.explainerFactor, { color: colors.textPrimary, fontWeight: '700' }]}>
-                      Total Score
+                      {t('day.totalScore')}
                     </Text>
                     <Text style={[styles.explainerFactor, { color: scoreToColor(currentHourScore.score), fontWeight: '700' }]}>
                       {currentHourScore.score}
@@ -320,7 +326,7 @@ export default function DayDetailScreen() {
           <View style={[styles.tooltipBox, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
             <MaterialCommunityIcons name="alert" size={20} color="#FFC107" />
             <Text style={[styles.tooltipText, { color: colors.textPrimary }]}>
-              Conditions at 120m are near the limit for this drone. Avoid flying at maximum altitude.
+              {t('day.warn120m')}
             </Text>
           </View>
         </TouchableOpacity>
@@ -342,32 +348,35 @@ function SunMarker({ y, label, icon, color, dashed }: { y: number; label: string
   );
 }
 
-function FactorRow({ factor, colors, units, warn120m, onWarnTap }: {
+const WIND_FACTORS: ReadonlySet<FactorKey> = new Set(['wind80m', 'gust80m', 'wind120m', 'wind10m']);
+
+function FactorRow({ factor, colors, units, t, warn120m, onWarnTap }: {
   factor: FactorScore;
   colors: any;
   units: any;
+  t: TFunction;
   warn120m: boolean;
   onWarnTap: () => void;
 }) {
   const barFill = Math.round(factor.subScore);
 
   function displayValue() {
-    if (factor.factor.includes('Wind') || factor.factor.includes('Gust')) {
+    if (WIND_FACTORS.has(factor.factor)) {
       return `${convertWind(factor.rawValue, units.wind).toFixed(1)} ${windLabel(units.wind)}`;
     }
-    if (factor.factor === 'Temperature') {
+    if (factor.factor === 'temperature') {
       return `${convertTemperature(factor.rawValue, units.temperature)} ${temperatureLabel(units.temperature)}`;
     }
-    if (factor.factor === 'Humidity') return `${Math.round(factor.rawValue)} %`;
-    if (factor.factor === 'Cloud cover') return `${Math.round(factor.rawValue)} %`;
-    if (factor.factor === 'Visibility') return formatVisibility(factor.rawValue, units.distance);
+    if (factor.factor === 'humidity') return `${Math.round(factor.rawValue)} %`;
+    if (factor.factor === 'cloudCover') return `${Math.round(factor.rawValue)} %`;
+    if (factor.factor === 'visibility') return formatVisibility(factor.rawValue, units.distance);
     return String(factor.rawValue);
   }
 
   return (
     <View style={styles.factorRow}>
       <Text style={[styles.factorName, { color: colors.textSecondary }]} numberOfLines={1}>
-        {factor.factor}
+        {t(`factors.${factor.factor}`)}
       </Text>
       <Text style={[styles.factorValue, { color: colors.textPrimary }]} numberOfLines={1}>
         {displayValue()}
@@ -387,7 +396,7 @@ function FactorRow({ factor, colors, units, warn120m, onWarnTap }: {
   );
 }
 
-function BlockerRow({ blocker, colors }: { blocker: BlockerReason; colors: any }) {
+function BlockerRow({ blocker, colors, t }: { blocker: BlockerReason; colors: any; t: TFunction }) {
   const isWmoCode = blocker.unit === 'WMO code';
   const wmoInfo = isWmoCode ? getWmoInfo(Math.round(blocker.rawValue)) : null;
 
@@ -396,13 +405,13 @@ function BlockerRow({ blocker, colors }: { blocker: BlockerReason; colors: any }
       <MaterialCommunityIcons name="cancel" size={14} color="#F44336" />
       {isWmoCode && wmoInfo ? (
         <View style={styles.blockerWmoContent}>
-          <Text style={[styles.blockerText, { color: '#F44336', flex: 0 }]}>BLOCKED: </Text>
+          <Text style={[styles.blockerText, { color: '#F44336', flex: 0 }]}>{t('day.blocked')} </Text>
           <MaterialCommunityIcons name={wmoInfo.icon as any} size={14} color="#F44336" />
           <Text style={[styles.blockerText, { color: '#F44336' }]}>{wmoInfo.description}</Text>
         </View>
       ) : (
         <Text style={[styles.blockerText, { color: '#F44336' }]}>
-          BLOCKED: {blocker.factor} {blocker.rawValue.toFixed(1)}{blocker.unit} {blocker.threshold > 0 ? `(≥ ${blocker.threshold}${blocker.unit})` : ''}
+          {t('day.blocked')} {t(`factors.${blocker.factor}`)} {blocker.rawValue.toFixed(1)}{blocker.unit} {blocker.threshold > 0 ? `(≥ ${blocker.threshold}${blocker.unit})` : ''}
         </Text>
       )}
     </View>
