@@ -27,7 +27,7 @@ import { scoreToColor, scoreToLabel } from '../../lib/utils/scoreColors';
 import { fromDateString, formatDateLong, formatTime, hourFraction } from '../../lib/utils/time';
 import { convertTemperature, temperatureLabel, convertWind, windLabel, formatVisibility } from '../../lib/utils/units';
 import { getWmoInfo } from '../../lib/utils/wmoUtils';
-import { FactorScore, BlockerReason, FactorKey } from '../../types';
+import { FactorScore, BlockerReason, BlockerUnit, FactorKey, UnitsSettings } from '../../types';
 import { TFunction, useTranslation } from '../../lib/i18n';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -264,7 +264,7 @@ export default function DayDetailScreen() {
           {/* Blockers */}
           {currentHourScore.blocked ? (
             currentHourScore.blockerReasons.map((b, i) => (
-              <BlockerRow key={i} blocker={b} colors={colors} t={t} />
+              <BlockerRow key={i} blocker={b} colors={colors} units={units} t={t} />
             ))
           ) : (
             <View style={styles.noBlockerRow}>
@@ -397,9 +397,49 @@ function FactorRow({ factor, colors, units, t, warn120m, onWarnTap }: {
   );
 }
 
-function BlockerRow({ blocker, colors, t }: { blocker: BlockerReason; colors: any; t: TFunction }) {
+/** A blocker's value in the user's units, e.g. "24.6 mph". */
+function formatBlockerValue(value: number, unit: BlockerUnit, units: UnitsSettings, t: TFunction): string {
+  switch (unit) {
+    case 'kmh':
+      return `${convertWind(value, units.wind).toFixed(1)} ${windLabel(units.wind)}`;
+    case 'celsius':
+      return `${convertTemperature(value, units.temperature)} ${temperatureLabel(units.temperature)}`;
+    case 'percent':
+      return `${Math.round(value)} ${t('units.percent')}`;
+    case 'hours':
+      return `${String(value).padStart(2, '0')}:00`;
+    case 'wmo':
+      return String(value);
+  }
+}
+
+/** How the value compares with the limit it broke ('' when there's no limit to show). */
+function blockerComparison(blocker: BlockerReason): string {
+  switch (blocker.factor) {
+    case 'rainProbability':
+      return '≥';
+    case 'tooCold':
+      return '<';
+    case 'wind80m':
+    case 'windGust80m':
+    case 'tooHot':
+      return '>';
+    default:
+      return '';
+  }
+}
+
+function BlockerRow({ blocker, colors, units, t }: {
+  blocker: BlockerReason;
+  colors: any;
+  units: UnitsSettings;
+  t: TFunction;
+}) {
   const isWmoCode = blocker.unit === 'wmo';
-  const unit = isWmoCode ? '' : t(`units.${blocker.unit}`);
+  const comparison = blockerComparison(blocker);
+  const limit = comparison
+    ? ` (${comparison} ${formatBlockerValue(blocker.threshold, blocker.unit, units, t)})`
+    : '';
   const wmoInfo = isWmoCode ? getWmoInfo(Math.round(blocker.rawValue)) : null;
 
   return (
@@ -413,7 +453,7 @@ function BlockerRow({ blocker, colors, t }: { blocker: BlockerReason; colors: an
         </View>
       ) : (
         <Text style={[styles.blockerText, { color: '#F44336' }]}>
-          {t('day.blocked')} {t(`factors.${blocker.factor}`)} {blocker.rawValue.toFixed(1)}{unit} {blocker.threshold > 0 ? `(≥ ${blocker.threshold}${unit})` : ''}
+          {t('day.blocked')} {t(`factors.${blocker.factor}`)} {formatBlockerValue(blocker.rawValue, blocker.unit, units, t)}{limit}
         </Text>
       )}
     </View>
