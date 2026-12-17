@@ -17,6 +17,7 @@ import { getColors } from '../../theme/colors';
 import { clearAllCache, getCacheInfo } from '../../lib/cache/weatherCache';
 import { gridLoader } from '../../lib/map/gridService';
 import { formatCacheTime } from '../../lib/utils/time';
+import { distanceLabel, temperatureLabel, windLabel } from '../../lib/utils/units';
 import { ThemeOverride, TemperatureUnit, WindUnit, DistanceUnit } from '../../types';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
@@ -153,8 +154,8 @@ export default function SettingsScreen() {
         <SettingRow label={t('settings.temperature')} colors={colors}>
           <SegmentedControl
             options={[
-              { label: '°C', value: 'C' },
-              { label: '°F', value: 'F' },
+              { label: temperatureLabel('C'), value: 'C' },
+              { label: temperatureLabel('F'), value: 'F' },
             ]}
             selected={units.temperature}
             onChange={(v) => setTemperatureUnit(v as TemperatureUnit)}
@@ -165,9 +166,9 @@ export default function SettingsScreen() {
         <SettingRow label={t('settings.windSpeed')} colors={colors}>
           <SegmentedControl
             options={[
-              { label: 'km/h', value: 'kmh' },
-              { label: 'm/s', value: 'ms' },
-              { label: 'mph', value: 'mph' },
+              { label: windLabel('kmh'), value: 'kmh' },
+              { label: windLabel('ms'), value: 'ms' },
+              { label: windLabel('mph'), value: 'mph' },
             ]}
             selected={units.wind}
             onChange={(v) => setWindUnit(v as WindUnit)}
@@ -178,8 +179,8 @@ export default function SettingsScreen() {
         <SettingRow label={t('settings.distance')} colors={colors}>
           <SegmentedControl
             options={[
-              { label: 'km', value: 'km' },
-              { label: 'mi', value: 'mi' },
+              { label: distanceLabel('km'), value: 'km' },
+              { label: distanceLabel('mi'), value: 'mi' },
             ]}
             selected={units.distance}
             onChange={(v) => setDistanceUnit(v as DistanceUnit)}

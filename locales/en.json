@@ -156,7 +156,10 @@
       "pauseHour": "Open-Meteo hourly limit reached",
       "pauseDay": "Open-Meteo daily limit reached",
       "loadFailed": "Couldn't load weather: {{message}}",
-      "gridFailed": "Failed to load the weather grid",
+      "httpError": "the weather server answered with error {{status}}",
+      "badResponse": "the weather server sent an unexpected answer",
+      "network": "no connection to the weather server",
+      "gridFailed": "unknown error",
       "zoomIn": "Zoom in to see the whole area"
     }
   },
@@ -242,5 +245,19 @@
     "support": "Support my work — Buy me a coffee",
     "source": "View source on GitHub",
     "dataBy": "Weather data by Open-Meteo"
+  },
+
+  "units": {
+    "celsius": "°C",
+    "fahrenheit": "°F",
+    "kmh": "km/h",
+    "ms": "m/s",
+    "mph": "mph",
+    "km": "km",
+    "mi": "mi",
+    "m": "m",
+    "ft": "ft",
+    "percent": "%",
+    "hours": "h"
   }
 }

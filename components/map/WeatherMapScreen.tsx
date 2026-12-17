@@ -26,7 +26,7 @@ import { useWeatherStore } from '../../store/weatherStore';
 import { type ColorTheme, darkColors, getColors } from '../../theme/colors';
 import { buildGridFeatures, ScoreCache } from '../../lib/map/features';
 import { type Bounds, selectGrid } from '../../lib/map/grid';
-import type { GridLoaderStatus, GridPauseReason } from '../../lib/map/gridLoader';
+import type { GridLoadError, GridLoaderStatus, GridPauseReason } from '../../lib/map/gridLoader';
 import { gridLoader } from '../../lib/map/gridService';
 import {
   cellOpacity,
@@ -105,7 +105,7 @@ export default function WeatherMapScreen() {
   const hideDronePresets = useSettingsStore((s) => s.hideDronePresets);
   const colors = getColors(themeOverride, systemScheme);
   const dark = colors === darkColors;
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const activeLocation = useLocationStore((s) => s.active);
   const weatherData = useWeatherStore((s) => s.data);
@@ -258,8 +258,9 @@ export default function WeatherMapScreen() {
         scores: scoreCache,
       })
     );
-    // snapshot.version: rebuild whenever the loader has new data
+    // snapshot.version: rebuild whenever the loader has new data; language: cell labels use its unit symbols
   }, [
+    language,
     selection,
     snapshot.version,
     timezone,
@@ -549,6 +550,20 @@ function StatusChip({
   );
 }
 
+/** Why the map couldn't load, in the user's language (the API's own reason stays as it sent it). */
+function describeLoadError(error: GridLoadError, t: TFunction): string {
+  switch (error.code) {
+    case 'http':
+      return error.reason || t('map.status.httpError', { status: error.status });
+    case 'badResponse':
+      return t('map.status.badResponse');
+    case 'network':
+      return t('map.status.network');
+    case 'unknown':
+      return t('map.status.gridFailed');
+  }
+}
+
 /** Translation keys of the reasons a load can pause. */
 const PAUSE_TEXT: Record<GridPauseReason, string> = {
   budget: 'map.status.pauseBudget',
@@ -598,7 +613,7 @@ function LoaderStatus({
       return (
         <StatusChip
           icon="cloud-alert"
-          text={t('map.status.loadFailed', { message: status.message || t('map.status.gridFailed') })}
+          text={t('map.status.loadFailed', { message: describeLoadError(status.error, t) })}
           actionLabel={t('common.retry')}
           onAction={onRetry}
           colors={colors}

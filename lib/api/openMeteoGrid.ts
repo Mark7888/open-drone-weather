@@ -52,9 +52,17 @@ export class RateLimitError extends Error {
   }
 }
 
+/**
+ * The API answered with an error status (`kind` 'http'), or with a body the
+ * app can't use ('badResponse'). `reason` is the API's own explanation, if any.
+ */
 export class GridApiError extends Error {
-  constructor(public readonly status: number, reason: string) {
-    super(reason || `Weather API error: ${status}`);
+  constructor(
+    public readonly status: number,
+    public readonly reason: string,
+    public readonly kind: 'http' | 'badResponse' = 'http'
+  ) {
+    super(reason || (kind === 'http' ? `Weather API error: ${status}` : 'Unusable weather API response'));
     this.name = 'GridApiError';
   }
 }
@@ -173,7 +181,7 @@ export async function fetchGridForecast(
   // One coordinate returns an object, several return an array in request order
   const locations: any[] = Array.isArray(json) ? json : [json];
   if (locations.length !== points.length) {
-    throw new GridApiError(response.status, 'Unexpected number of locations in the response');
+    throw new GridApiError(response.status, '', 'badResponse');
   }
   const offset = locations[0]?.utc_offset_seconds;
   return {

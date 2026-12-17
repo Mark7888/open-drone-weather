@@ -58,11 +58,14 @@ export type FactorKey =
   | 'tooHot'
   | 'nightFlying';
 
+/** Unit of a blocker's values: a translation key under "units.", or 'wmo' for a weather code. */
+export type BlockerUnit = 'percent' | 'kmh' | 'celsius' | 'hours' | 'wmo';
+
 export interface BlockerReason {
   factor: FactorKey;
   rawValue: number;
   threshold: number;
-  unit: string;
+  unit: BlockerUnit;
 }
 
 export interface FactorScore {

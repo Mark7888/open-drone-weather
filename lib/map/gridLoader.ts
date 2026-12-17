@@ -17,6 +17,7 @@
  */
 import {
   fetchGridForecast,
+  GridApiError,
   type GridDayValues,
   RateLimitError,
   type RateLimitPeriod,
@@ -54,7 +55,28 @@ export type GridLoaderStatus =
   | { kind: 'idle' }
   | { kind: 'loading'; remaining: number }
   | { kind: 'paused'; reason: GridPauseReason; retryAt: number; remaining: number }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; error: GridLoadError };
+
+/**
+ * Why the last load failed, for the UI to describe in the user's language.
+ * `reason` is the weather API's own explanation, when it gave one (in English).
+ */
+export type GridLoadError =
+  | { code: 'http'; status: number; reason: string }
+  | { code: 'badResponse' }
+  | { code: 'network' }
+  | { code: 'unknown' };
+
+function toLoadError(e: unknown): GridLoadError {
+  if (e instanceof GridApiError) {
+    return e.kind === 'http' ? { code: 'http', status: e.status, reason: e.reason } : { code: 'badResponse' };
+  }
+  // fetch() rejects with a TypeError when the request can't be made at all
+  if (e instanceof TypeError) return { code: 'network' };
+  // A body that isn't JSON
+  if (e instanceof SyntaxError) return { code: 'badResponse' };
+  return { code: 'unknown' };
+}
 
 export interface GridSnapshot {
   /** Increments whenever cached data changes. */
@@ -134,7 +156,7 @@ export class GridLoader {
   private calls: { at: number; count: number }[] = [];
   private pausedUntil = 0;
   private pauseReason: GridPauseReason = 'budget';
-  private lastError: string | null = null;
+  private lastError: GridLoadError | null = null;
   private saveTimers = new Map<string, unknown>();
   private utcOffsets = new Map<string, number>();
   private listeners = new Set<() => void>();
@@ -275,7 +297,7 @@ export class GridLoader {
         // Retry these points once the window resets, unless the view moved on
         if (this.current === request) this.queue = [...batch, ...this.queue];
       } else {
-        this.lastError = e instanceof Error && e.message ? e.message : '';
+        this.lastError = toLoadError(e);
         // Stop this view; panning, changing the date or retry() starts again
         if (this.current === request) this.queue = [];
       }
@@ -408,7 +430,7 @@ export class GridLoader {
     } else if (remaining > 0) {
       status = { kind: 'loading', remaining };
     } else if (this.lastError) {
-      status = { kind: 'error', message: this.lastError };
+      status = { kind: 'error', error: this.lastError };
     } else {
       status = { kind: 'idle' };
     }

@@ -367,8 +367,9 @@ function FactorRow({ factor, colors, units, t, warn120m, onWarnTap }: {
     if (factor.factor === 'temperature') {
       return `${convertTemperature(factor.rawValue, units.temperature)} ${temperatureLabel(units.temperature)}`;
     }
-    if (factor.factor === 'humidity') return `${Math.round(factor.rawValue)} %`;
-    if (factor.factor === 'cloudCover') return `${Math.round(factor.rawValue)} %`;
+    if (factor.factor === 'humidity' || factor.factor === 'cloudCover') {
+      return `${Math.round(factor.rawValue)} ${t('units.percent')}`;
+    }
     if (factor.factor === 'visibility') return formatVisibility(factor.rawValue, units.distance);
     return String(factor.rawValue);
   }
@@ -397,7 +398,8 @@ function FactorRow({ factor, colors, units, t, warn120m, onWarnTap }: {
 }
 
 function BlockerRow({ blocker, colors, t }: { blocker: BlockerReason; colors: any; t: TFunction }) {
-  const isWmoCode = blocker.unit === 'WMO code';
+  const isWmoCode = blocker.unit === 'wmo';
+  const unit = isWmoCode ? '' : t(`units.${blocker.unit}`);
   const wmoInfo = isWmoCode ? getWmoInfo(Math.round(blocker.rawValue)) : null;
 
   return (
@@ -411,7 +413,7 @@ function BlockerRow({ blocker, colors, t }: { blocker: BlockerReason; colors: an
         </View>
       ) : (
         <Text style={[styles.blockerText, { color: '#F44336' }]}>
-          {t('day.blocked')} {t(`factors.${blocker.factor}`)} {blocker.rawValue.toFixed(1)}{blocker.unit} {blocker.threshold > 0 ? `(≥ ${blocker.threshold}${blocker.unit})` : ''}
+          {t('day.blocked')} {t(`factors.${blocker.factor}`)} {blocker.rawValue.toFixed(1)}{unit} {blocker.threshold > 0 ? `(≥ ${blocker.threshold}${unit})` : ''}
         </Text>
       )}
     </View>

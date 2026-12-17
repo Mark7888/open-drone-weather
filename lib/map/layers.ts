@@ -12,7 +12,7 @@
 import { scoreDay } from '../calc/flightScore';
 import { toHourlyWeather } from '../api/openMeteo';
 import type { GridDayValues, GridVariable } from '../api/openMeteoGrid';
-import { convertTemperature, convertWind, temperatureLabel, windLabel } from '../utils/units';
+import { convertTemperature, convertWind, distanceLabel, temperatureLabel, windLabel } from '../utils/units';
 import { translate } from '../i18n';
 import { ScoreColors } from '../../theme/colors';
 import type { DroneProfile, HourScore, UnitsSettings } from '../../types';
@@ -204,7 +204,7 @@ export function formatLayerValue(layer: WeatherLayer, value: number, units: Unit
     case 'wind':
       return String(Math.round(convertWind(value, units.wind)));
     case 'percent':
-      return `${Math.round(value)}%`;
+      return `${Math.round(value)}${translate('units.percent')}`;
     case 'visibility':
       return formatNumber(convertVisibility(value, units));
   }
@@ -217,9 +217,9 @@ export function layerUnit(layer: WeatherLayer, units: UnitsSettings): string {
     case 'wind':
       return windLabel(units.wind);
     case 'percent':
-      return '%';
+      return translate('units.percent');
     case 'visibility':
-      return units.distance === 'mi' ? 'mi' : 'km';
+      return distanceLabel(units.distance);
   }
 }
 

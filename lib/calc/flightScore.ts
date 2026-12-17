@@ -70,7 +70,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
         factor: 'rainProbability',
         rawValue: weather.precipitationProbability,
         threshold: RAIN_PROBABILITY_THRESHOLD,
-        unit: '%',
+        unit: 'percent',
       });
     }
     if (isRainCode) {
@@ -78,7 +78,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
         factor: 'weatherCondition',
         rawValue: weather.weatherCode,
         threshold: 0,
-        unit: 'WMO code',
+        unit: 'wmo',
       });
     }
   }
@@ -88,7 +88,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
       factor: 'wind80m',
       rawValue: weather.windSpeed80m,
       threshold: drone.maxWindSpeed80m,
-      unit: 'km/h',
+      unit: 'kmh',
     });
   }
 
@@ -97,7 +97,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
       factor: 'windGust80m',
       rawValue: weather.windGust80m,
       threshold: drone.maxGustSpeed,
-      unit: 'km/h',
+      unit: 'kmh',
     });
   }
 
@@ -106,7 +106,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
       factor: 'tooCold',
       rawValue: weather.temperature,
       threshold: drone.minTemperature,
-      unit: '°C',
+      unit: 'celsius',
     });
   }
 
@@ -115,7 +115,7 @@ export function scoreHour(weather: HourlyWeather, drone: DroneProfile): HourScor
       factor: 'tooHot',
       rawValue: weather.temperature,
       threshold: drone.maxTemperature,
-      unit: '°C',
+      unit: 'celsius',
     });
   }
 
@@ -223,7 +223,7 @@ export function scoreDay(
             score: 0,
             blocked: true,
             blockerReasons: [
-              { factor: 'nightFlying', rawValue: hs.hour, threshold: dawnHour, unit: 'h' },
+              { factor: 'nightFlying', rawValue: hs.hour, threshold: dawnHour, unit: 'hours' },
             ],
             factorBreakdown: [],
           };
