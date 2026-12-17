@@ -27,35 +27,91 @@ const DAYS = [
 
 function pad(n) { return String(n).padStart(2, '0'); }
 
+// One hour of weather on day `d` (0 = START). `site` shifts it for map grid
+// points away from the forecast location (see siteAt); the location itself
+// gets the plain values.
+function hourValues(d, hr, site = { lift: 0, cloud: 0, wet: 0 }) {
+  const [w, g, rainFrom, rainTo, cl, temp] = DAYS[Math.min(Math.max(d, 0), DAYS.length - 1)];
+  const diurnal = Math.sin(((hr - 9) / 24) * 2 * Math.PI); // calm mornings, windier afternoons
+  const wind = Math.max(1, w * (1 + 0.45 * diurnal + Math.sin(hr * 1.7 + d) * 0.12) * (1 + 0.55 * site.lift));
+  const rain = (rainFrom >= 0 && hr >= rainFrom && hr <= rainTo) || site.wet > 0.5;
+  const cloud = Math.min(100, Math.max(0, cl + site.cloud + (rain ? 30 : 0) + Math.round(10 * Math.sin(hr + d))));
+  return {
+    temperature_2m: +(temp + 8 * diurnal - (rain ? 3 : 0) - 6.5 * site.lift).toFixed(1),
+    relative_humidity_2m: Math.min(100, Math.round(rain ? 85 : 40 - 15 * diurnal + 12 * site.lift)),
+    precipitation_probability: rain ? 70 : Math.min(100, Math.round(cloud / 8 + 60 * site.wet)),
+    precipitation: rain ? 1.2 : 0,
+    weather_code: rain ? (cl > 85 ? 63 : 61) : cloud > 80 ? 3 : cloud > 40 ? 2 : cloud > 15 ? 1 : 0,
+    cloud_cover: cloud,
+    visibility: rain ? 8000 : Math.round((40000 + 1000 * (d % 7)) * (1 - 0.15 * site.lift)),
+    wind_speed_10m: +(wind * 0.6).toFixed(1),
+    wind_speed_80m: +wind.toFixed(1),
+    wind_speed_120m: +(wind * 1.12).toFixed(1),
+    wind_gusts_10m: +(wind + g * (1 + 0.3 * diurnal)).toFixed(1),
+    wind_direction_80m: 200,
+  };
+}
+
+function dateOf(d) {
+  const date = new Date(Date.UTC(START.y, START.m - 1, START.d + d));
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+}
+
+function hourlyResponse(days, site, keys) {
+  const h = Object.fromEntries(['time', ...keys].map((k) => [k, []]));
+  for (const d of days) {
+    for (let hr = 0; hr < 24; hr++) {
+      const v = hourValues(d, hr, site);
+      h.time.push(`${dateOf(d)}T${pad(hr)}:00`);
+      for (const k of keys) h[k].push(v[k]);
+    }
+  }
+  return h;
+}
+
 function openMeteoResponse() {
-  const keys = ['time', 'temperature_2m', 'relative_humidity_2m', 'precipitation_probability', 'precipitation',
+  const keys = ['temperature_2m', 'relative_humidity_2m', 'precipitation_probability', 'precipitation',
     'weather_code', 'cloud_cover', 'visibility', 'wind_speed_10m', 'wind_speed_80m', 'wind_speed_120m',
     'wind_gusts_10m', 'wind_direction_80m'];
-  const h = Object.fromEntries(keys.map((k) => [k, []]));
-  DAYS.forEach(([w, g, rainFrom, rainTo, cl, temp], d) => {
-    const date = new Date(Date.UTC(START.y, START.m - 1, START.d + d));
-    const day = `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
-    for (let hr = 0; hr < 24; hr++) {
-      const diurnal = Math.sin(((hr - 9) / 24) * 2 * Math.PI); // calm mornings, windier afternoons
-      const wind = Math.max(1, w * (1 + 0.45 * diurnal + Math.sin(hr * 1.7 + d) * 0.12));
-      const rain = rainFrom >= 0 && hr >= rainFrom && hr <= rainTo;
-      const cloud = Math.min(100, Math.max(0, cl + (rain ? 30 : 0) + Math.round(10 * Math.sin(hr + d))));
-      h.time.push(`${day}T${pad(hr)}:00`);
-      h.temperature_2m.push(+(temp + 8 * diurnal - (rain ? 3 : 0)).toFixed(1));
-      h.relative_humidity_2m.push(Math.round(rain ? 85 : 40 - 15 * diurnal));
-      h.precipitation_probability.push(rain ? 70 : Math.round(cloud / 8));
-      h.precipitation.push(rain ? 1.2 : 0);
-      h.weather_code.push(rain ? (cl > 85 ? 63 : 61) : cloud > 80 ? 3 : cloud > 40 ? 2 : cloud > 15 ? 1 : 0);
-      h.cloud_cover.push(cloud);
-      h.visibility.push(rain ? 8000 : 40000 + 1000 * (d % 7));
-      h.wind_speed_10m.push(+(wind * 0.6).toFixed(1));
-      h.wind_speed_80m.push(+wind.toFixed(1));
-      h.wind_speed_120m.push(+(wind * 1.12).toFixed(1));
-      h.wind_gusts_10m.push(+(wind + g * (1 + 0.3 * diurnal)).toFixed(1));
-      h.wind_direction_80m.push(200);
-    }
-  });
-  return { latitude: LOCATION.lat, longitude: LOCATION.lon, timezone: TIMEZONE, hourly: h };
+  const days = DAYS.map((_, d) => d);
+  return { latitude: LOCATION.lat, longitude: LOCATION.lon, timezone: TIMEZONE, utc_offset_seconds: -7 * 3600, hourly: hourlyResponse(days, undefined, keys) };
+}
+
+// How a map point differs from the forecast location, from a rough picture of
+// the land around it: the Sierra Nevada to the west (crest near Mount
+// Whitney), the Owens Valley floor, and the Inyo Mountains to the east.
+// `lift` is height above the valley floor in km (colder, windier), `cloud`
+// extra cloud over the peaks, `wet` a shower over the high Sierra.
+function siteAt(lat, lon) {
+  const crest = -118.30 - 0.32 * (lat - 36.6) + 0.03 * Math.sin(lat * 23);
+  const x = lon - crest;
+  const sierra = x < 0 ? 3.0 * Math.exp(-((x / 0.55) ** 2)) : 3.1 * Math.exp(-((x / 0.11) ** 2));
+  const inyo = 1.9 * Math.exp(-(((lon + 117.87 + 0.2 * (lat - 36.6)) / 0.09) ** 2));
+  const lift = Math.max(0, sierra + inyo + 0.12 * Math.sin(lat * 31 + lon * 17));
+  return {
+    lift,
+    cloud: Math.round(Math.min(45, 15 * sierra)),
+    wet: Math.max(0, sierra - 1.2) * Math.exp(-(((lat - 36.75) / 0.25) ** 2)),
+  };
+}
+
+const GRID_KEYS = ['temperature_2m', 'relative_humidity_2m', 'precipitation_probability', 'weather_code',
+  'cloud_cover', 'visibility', 'wind_speed_10m', 'wind_speed_80m', 'wind_speed_120m', 'wind_gusts_10m'];
+
+// Answers a weather-map grid request (several comma-separated coordinates).
+function gridResponse(url) {
+  const q = new URL(url).searchParams;
+  const lats = q.get('latitude').split(',').map(Number);
+  const lons = q.get('longitude').split(',').map(Number);
+  const startMs = Date.UTC(START.y, START.m - 1, START.d);
+  const dayIndex = (s) => Math.round((Date.parse(`${s}T00:00:00Z`) - startMs) / 86400000);
+  const days = [];
+  for (let d = dayIndex(q.get('start_date')); d <= dayIndex(q.get('end_date')); d++) days.push(d);
+  const locations = lats.map((lat, i) => ({
+    latitude: lat, longitude: lons[i], timezone: TIMEZONE, utc_offset_seconds: -7 * 3600,
+    hourly: hourlyResponse(days, siteAt(lat, lons[i]), GRID_KEYS),
+  }));
+  return locations.length === 1 ? locations[0] : locations;
 }
 
 // The app's persisted state, keyed like its zustand stores.
@@ -81,4 +137,4 @@ function appState(theme) {
   };
 }
 
-module.exports = { LOCATION, TIMEZONE, NOW, openMeteoResponse, appState };
+module.exports = { LOCATION, TIMEZONE, NOW, openMeteoResponse, gridResponse, appState };
