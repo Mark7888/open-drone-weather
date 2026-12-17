@@ -18,7 +18,8 @@ import { getColors } from '../../theme/colors';
  * the map screen only when it exists.
  */
 function isNativeMapAvailable(): boolean {
-  if (Platform.OS === 'web') return false;
+  // The store screenshot script's web build has a stand-in map (see metro.config.js)
+  if (Platform.OS === 'web') return process.env.EXPO_PUBLIC_WEB_MAP_SHIM === '1';
   try {
     return TurboModuleRegistry.get('MLRNMapViewModule') != null;
   } catch {

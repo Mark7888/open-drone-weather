@@ -41,6 +41,19 @@ Every hour gets a score from 0 to 100, colour-coded on the calendar:
 | 🔴 | 1–39 | **Poor**: close to your drone's limits |
 | 🟥 | 0 | **Blocked**: rain, or wind or temperature beyond your drone's limits |
 
+## Weather map
+
+The Map tab shows the weather around your spot for the next two weeks:
+temperature, wind at 10, 80 and 120 m, gusts, rain, clouds, humidity and
+visibility, hour by hour. Switch to **Drone Score** to colour the map by how
+good it is to fly your drone there, and find a calmer spot nearby.
+
+<div align="center">
+
+<img src="docs/screenshots/showcase-map.png" alt="Weather map: temperature, Drone Score and wind around Lone Pine, California" width="100%">
+
+</div>
+
 ## Screenshots
 
 <div align="center">
