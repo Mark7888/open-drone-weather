@@ -22,6 +22,7 @@ import { getMondayOfWeek, toDateString, addDays, isPastDay, isSameDay, formatDat
 import { scoreToColor } from '../../lib/utils/scoreColors';
 import { DaySummary } from '../../types';
 import * as Location from 'expo-location';
+import { TFunction, useTranslation } from '../../lib/i18n';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const GRID_PADDING = 8;
@@ -30,7 +31,7 @@ const DAY_GAP_V = 3;
 const DAYS_PER_ROW = 7;
 const HEADER_ROW_HEIGHT = 20;
 const DAY_WIDTH = (SCREEN_WIDTH - GRID_PADDING * 2 - DAY_GAP_H * (DAYS_PER_ROW - 1)) / DAYS_PER_ROW;
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 export default function CalendarScreen() {
   const router = useRouter();
@@ -39,6 +40,7 @@ export default function CalendarScreen() {
   const nightFlyingEnabled = useSettingsStore((s) => s.nightFlyingEnabled);
   const hideDronePresets = useSettingsStore((s) => s.hideDronePresets);
   const colors = getColors(themeOverride, systemScheme);
+  const { t } = useTranslation();
 
   const weatherData = useWeatherStore((s) => s.data);
   const isLoading = useWeatherStore((s) => s.isLoading);
@@ -143,7 +145,7 @@ export default function CalendarScreen() {
   const noDataAndNoConnection = !hasData && isOffline && !isLoading;
 
   if (noDataAndNoConnection) {
-    return <NoDataScreen onRetry={() => activeLocation && fetchWeather(activeLocation)} colors={colors} />;
+    return <NoDataScreen onRetry={() => activeLocation && fetchWeather(activeLocation)} colors={colors} t={t} />;
   }
 
   function renderDayRect(date: Date, index: number) {
@@ -233,7 +235,9 @@ export default function CalendarScreen() {
   }
 
   const locationDisplayName =
-    activeLocation?.customName ?? activeLocation?.placeName ?? 'Select location';
+    activeLocation?.customName ??
+    (activeLocation?.isGPS ? t('location.myLocation') : activeLocation?.placeName) ??
+    t('common.selectLocation');
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -265,7 +269,7 @@ export default function CalendarScreen() {
         >
           <MaterialCommunityIcons name="quadcopter" size={18} color={colors.tabBarActive} />
           <Text style={[styles.droneName, { color: colors.textPrimary }]} numberOfLines={1}>
-            {activeDrone?.name ?? 'Select drone'}
+            {activeDrone?.name ?? t('common.selectDrone')}
           </Text>
           <MaterialCommunityIcons
             name={dronePickerOpen ? 'chevron-up' : 'chevron-down'}
@@ -307,7 +311,9 @@ export default function CalendarScreen() {
           <View style={[styles.offlineBanner, { backgroundColor: colors.surfaceElevated }]}>
             <MaterialCommunityIcons name="wifi-off" size={14} color={colors.textSecondary} />
             <Text style={[styles.offlineText, { color: colors.textSecondary }]}>
-              Offline — showing data from {lastFetched ? formatCacheTime(lastFetched) : 'cache'}
+              {t('forecast.offline', {
+                time: lastFetched ? formatCacheTime(lastFetched) : t('forecast.offlineCache'),
+              })}
             </Text>
           </View>
         )}
@@ -333,7 +339,7 @@ export default function CalendarScreen() {
                 { width: DAY_WIDTH, color: colors.textSecondary },
               ]}
             >
-              {day}
+              {t(`common.weekdays.${day}`)}
             </Text>
           ))}
         </View>
@@ -358,7 +364,7 @@ export default function CalendarScreen() {
             <View style={styles.bestDayContent}>
               <MaterialCommunityIcons name="star" size={16} color="#FFC107" />
               <Text style={[styles.bestDayText, { color: colors.textPrimary }]}>
-                Best day to fly:{' '}
+                {t('forecast.bestDay')}{' '}
                 <Text style={{ fontWeight: '600' }}>
                   {formatDateLong(new Date(bestDay.date + 'T12:00:00'))}
                 </Text>
@@ -368,7 +374,7 @@ export default function CalendarScreen() {
             <View style={styles.bestDayContent}>
               <MaterialCommunityIcons name="weather-cloudy" size={16} color={colors.textSecondary} />
               <Text style={[styles.bestDayText, { color: colors.textSecondary }]}>
-                None of the days are good to fly
+                {t('forecast.noGoodDays')}
               </Text>
             </View>
           )}
@@ -376,7 +382,7 @@ export default function CalendarScreen() {
           {goodDays.length > 0 && (
             <View style={styles.goodDaysList}>
               <Text style={[styles.goodDaysHeader, { color: colors.textSecondary }]}>
-                Also good to fly:
+                {t('forecast.alsoGood')}
               </Text>
               {goodDays.map((day) => (
                 <View key={day.date} style={styles.goodDayRow}>
@@ -394,19 +400,19 @@ export default function CalendarScreen() {
   );
 }
 
-function NoDataScreen({ onRetry, colors }: { onRetry: () => void; colors: any }) {
+function NoDataScreen({ onRetry, colors, t }: { onRetry: () => void; colors: any; t: TFunction }) {
   return (
     <View style={[styles.noDataContainer, { backgroundColor: colors.background }]}>
       <MaterialCommunityIcons name="cloud-off-outline" size={72} color={colors.textSecondary} />
-      <Text style={[styles.noDataTitle, { color: colors.textPrimary }]}>No forecast data</Text>
+      <Text style={[styles.noDataTitle, { color: colors.textPrimary }]}>{t('forecast.noDataTitle')}</Text>
       <Text style={[styles.noDataBody, { color: colors.textSecondary }]}>
-        Connect to the internet to load the weather forecast for your location.
+        {t('forecast.noDataBody')}
       </Text>
       <TouchableOpacity
         style={[styles.retryButton, { backgroundColor: colors.tabBarActive }]}
         onPress={onRetry}
       >
-        <Text style={styles.retryButtonText}>Retry</Text>
+        <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
       </TouchableOpacity>
     </View>
   );

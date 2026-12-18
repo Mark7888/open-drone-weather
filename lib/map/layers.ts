@@ -12,7 +12,8 @@
 import { scoreDay } from '../calc/flightScore';
 import { toHourlyWeather } from '../api/openMeteo';
 import type { GridDayValues, GridVariable } from '../api/openMeteoGrid';
-import { convertTemperature, convertWind, temperatureLabel, windLabel } from '../utils/units';
+import { convertTemperature, convertWind, distanceLabel, temperatureLabel, windLabel } from '../utils/units';
+import { translate } from '../i18n';
 import { ScoreColors } from '../../theme/colors';
 import type { DroneProfile, HourScore, UnitsSettings } from '../../types';
 import type { RGBA } from './blend';
@@ -38,9 +39,8 @@ interface ColorStop {
 type ValueKind = 'temperature' | 'wind' | 'percent' | 'visibility';
 
 export interface WeatherLayer {
+  /** Also names the layer: its picker label is the translation "map.layers.<id>". */
   id: WeatherLayerId;
-  /** Short name for the layer picker. */
-  label: string;
   variable: GridVariable;
   kind: ValueKind;
   stops: ColorStop[];
@@ -135,15 +135,15 @@ const VISIBILITY = stops([
 ]);
 
 export const WEATHER_LAYERS: WeatherLayer[] = [
-  { id: 'temperature', label: 'Temperature', variable: 'temperature_2m', kind: 'temperature', stops: TEMPERATURE },
-  { id: 'wind10', label: 'Wind 10 m', variable: 'wind_speed_10m', kind: 'wind', stops: WIND },
-  { id: 'wind80', label: 'Wind 80 m', variable: 'wind_speed_80m', kind: 'wind', stops: WIND },
-  { id: 'wind120', label: 'Wind 120 m', variable: 'wind_speed_120m', kind: 'wind', stops: WIND },
-  { id: 'gusts', label: 'Gusts', variable: 'wind_gusts_10m', kind: 'wind', stops: WIND },
-  { id: 'rain', label: 'Rain chance', variable: 'precipitation_probability', kind: 'percent', stops: RAIN },
-  { id: 'clouds', label: 'Clouds', variable: 'cloud_cover', kind: 'percent', stops: CLOUDS_LIGHT, darkStops: CLOUDS_DARK },
-  { id: 'humidity', label: 'Humidity', variable: 'relative_humidity_2m', kind: 'percent', stops: HUMIDITY },
-  { id: 'visibility', label: 'Visibility', variable: 'visibility', kind: 'visibility', stops: VISIBILITY },
+  { id: 'temperature', variable: 'temperature_2m', kind: 'temperature', stops: TEMPERATURE },
+  { id: 'wind10', variable: 'wind_speed_10m', kind: 'wind', stops: WIND },
+  { id: 'wind80', variable: 'wind_speed_80m', kind: 'wind', stops: WIND },
+  { id: 'wind120', variable: 'wind_speed_120m', kind: 'wind', stops: WIND },
+  { id: 'gusts', variable: 'wind_gusts_10m', kind: 'wind', stops: WIND },
+  { id: 'rain', variable: 'precipitation_probability', kind: 'percent', stops: RAIN },
+  { id: 'clouds', variable: 'cloud_cover', kind: 'percent', stops: CLOUDS_LIGHT, darkStops: CLOUDS_DARK },
+  { id: 'humidity', variable: 'relative_humidity_2m', kind: 'percent', stops: HUMIDITY },
+  { id: 'visibility', variable: 'visibility', kind: 'visibility', stops: VISIBILITY },
 ];
 
 /** Opacity of the grid cells over the basemap; the legend uses it too so its colours match the map. */
@@ -204,7 +204,7 @@ export function formatLayerValue(layer: WeatherLayer, value: number, units: Unit
     case 'wind':
       return String(Math.round(convertWind(value, units.wind)));
     case 'percent':
-      return `${Math.round(value)}%`;
+      return `${Math.round(value)}${translate('units.percent')}`;
     case 'visibility':
       return formatNumber(convertVisibility(value, units));
   }
@@ -217,9 +217,9 @@ export function layerUnit(layer: WeatherLayer, units: UnitsSettings): string {
     case 'wind':
       return windLabel(units.wind);
     case 'percent':
-      return '%';
+      return translate('units.percent');
     case 'visibility':
-      return units.distance === 'mi' ? 'mi' : 'km';
+      return distanceLabel(units.distance);
   }
 }
 
@@ -252,13 +252,16 @@ export function formatScore(hourScore: HourScore): string {
   return hourScore.blocked || hourScore.score < 1 ? '×' : String(Math.round(hourScore.score));
 }
 
-export const SCORE_LEGEND: LegendEntry[] = [
-  { color: ScoreColors.excellent, label: 'Excellent' },
-  { color: ScoreColors.good, label: 'Good' },
-  { color: ScoreColors.marginal, label: 'Marginal' },
-  { color: ScoreColors.poor, label: 'Poor' },
-  { color: ScoreColors.blocked, label: 'Blocked' },
-];
+/** Score bands, named in the chosen language. */
+export function scoreLegend(): LegendEntry[] {
+  return [
+    { color: ScoreColors.excellent, label: translate('score.excellent') },
+    { color: ScoreColors.good, label: translate('score.good') },
+    { color: ScoreColors.marginal, label: translate('score.marginal') },
+    { color: ScoreColors.poor, label: translate('score.poor') },
+    { color: ScoreColors.blocked, label: translate('score.blocked') },
+  ];
+}
 
 /**
  * Scores the 24 hours of one grid point with the forecast's own scoreDay(),

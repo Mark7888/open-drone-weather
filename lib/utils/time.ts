@@ -1,3 +1,5 @@
+import { getDateLocale } from '../i18n';
+
 /**
  * Returns the Monday of the week containing the given date.
  */
@@ -60,10 +62,10 @@ export function formatTime(date: Date): string {
 }
 
 /**
- * Formats a date as "Wednesday, 18 March".
+ * Formats a date as "Wednesday, 18 March" (in the chosen language).
  */
 export function formatDateLong(date: Date): string {
-  return date.toLocaleDateString('en-GB', {
+  return date.toLocaleDateString(getDateLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -71,10 +73,10 @@ export function formatDateLong(date: Date): string {
 }
 
 /**
- * Formats a date as "Wed, Mar 18".
+ * Formats a date as "Wed, 18 Mar" (in the chosen language).
  */
 export function formatDateShort(date: Date): string {
-  return date.toLocaleDateString('en-GB', {
+  return date.toLocaleDateString(getDateLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -121,7 +123,7 @@ export function nowAtOffset(
  */
 export function formatCacheTime(ms: number): string {
   const d = new Date(ms);
-  return d.toLocaleString('en-GB', {
+  return d.toLocaleString(getDateLocale(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "1960e4e7983dc2db",
+      "name": "App",
+      "path": "locales",
+      "layout": "flat",
+      "primary": "en",
+      "keySeparator": "."
+    }
+  ]
+}

@@ -1,4 +1,6 @@
 import { WeatherData, HourlyWeather } from '../../types';
+import { resolveLanguage } from '../i18n';
+import { useSettingsStore } from '../../store/settingsStore';
 
 const BASE_URL = 'https://api.open-meteo.com/v1/forecast';
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
@@ -110,7 +112,11 @@ export async function searchLocations(query: string): Promise<GeocodingResult[]>
   if (!query.trim()) return [];
   const params = new URLSearchParams({ q: query.trim(), format: 'json', limit: '10', addressdetails: '1' });
   const response = await fetch(`${NOMINATIM_URL}?${params.toString()}`, {
-    headers: { 'Accept-Language': 'en', 'User-Agent': 'OpenDroneWeather' },
+    // Place and country names in the app's language, English where OSM has none
+    headers: {
+      'Accept-Language': `${resolveLanguage(useSettingsStore.getState().language)},en;q=0.5`,
+      'User-Agent': 'OpenDroneWeather',
+    },
   });
   if (!response.ok) return [];
   const json: NominatimResult[] = await response.json();

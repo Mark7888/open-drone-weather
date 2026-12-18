@@ -17,8 +17,11 @@ import { getColors } from '../../theme/colors';
 import { clearAllCache, getCacheInfo } from '../../lib/cache/weatherCache';
 import { gridLoader } from '../../lib/map/gridService';
 import { formatCacheTime } from '../../lib/utils/time';
+import { distanceLabel, temperatureLabel, windLabel } from '../../lib/utils/units';
 import { ThemeOverride, TemperatureUnit, WindUnit, DistanceUnit } from '../../types';
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
+import { languageName, useTranslation } from '../../lib/i18n';
 
 export default function SettingsScreen() {
   const systemScheme = useColorScheme();
@@ -38,6 +41,8 @@ export default function SettingsScreen() {
   } = useSettingsStore();
   const colors = getColors(themeOverride, systemScheme);
   const lastFetched = useWeatherStore((s) => s.lastFetched);
+  const { t, language } = useTranslation();
+  const router = useRouter();
 
   const [cacheInfo, setCacheInfo] = useState<{ lastUpdated: number | null; fileCount: number }>({ lastUpdated: null, fileCount: 0 });
 
@@ -48,12 +53,12 @@ export default function SettingsScreen() {
 
   async function handleClearCache() {
     Alert.alert(
-      'Clear weather cache',
-      'This will delete all cached weather data. Forecasts will reload from the internet on next open.',
+      t('settings.clearCache'),
+      t('settings.clearCacheMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Clear',
+          text: t('settings.clear'),
           style: 'destructive',
           onPress: () => {
             clearAllCache();
@@ -61,7 +66,7 @@ export default function SettingsScreen() {
             gridLoader.clearMemory();
             const info = getCacheInfo();
             setCacheInfo(info);
-            Alert.alert('Done', 'Weather cache cleared.');
+            Alert.alert(t('common.done'), t('settings.cacheCleared'));
           },
         },
       ]
@@ -73,22 +78,32 @@ export default function SettingsScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.titleBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>Settings</Text>
+        <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>{t('settings.title')}</Text>
       </View>
 
       <ScrollView>
         {/* DISPLAY */}
-        <SectionHeader label="Display" colors={colors} />
+        <SectionHeader label={t('settings.display')} colors={colors} />
+
+        <TouchableOpacity
+          style={[styles.settingRow, { borderBottomColor: colors.border }]}
+          onPress={() => router.push('/language')}
+        >
+          <MaterialCommunityIcons name="translate" size={18} color={colors.textSecondary} style={styles.rowIcon} />
+          <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>{t('settings.language')}</Text>
+          <Text style={[styles.infoValue, { color: colors.textSecondary }]}>{languageName(language)}</Text>
+          <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
 
         <SettingRow
-          label="Theme"
+          label={t('settings.theme')}
           colors={colors}
         >
           <SegmentedControl
             options={[
-              { label: 'System', value: 'system' },
-              { label: 'Light', value: 'light' },
-              { label: 'Dark', value: 'dark' },
+              { label: t('settings.themeSystem'), value: 'system' },
+              { label: t('settings.themeLight'), value: 'light' },
+              { label: t('settings.themeDark'), value: 'dark' },
             ]}
             selected={themeOverride}
             onChange={(v) => setThemeOverride(v as ThemeOverride)}
@@ -97,7 +112,7 @@ export default function SettingsScreen() {
         </SettingRow>
 
         <View style={[styles.settingRow, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>Show Golden Hour</Text>
+          <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>{t('settings.goldenHour')}</Text>
           <Switch
             value={goldenHourEnabled}
             onValueChange={setGoldenHourEnabled}
@@ -107,9 +122,9 @@ export default function SettingsScreen() {
 
         <View style={[styles.settingRow, { borderBottomColor: colors.border }]}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>Enable Night Flying</Text>
+            <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>{t('settings.nightFlying')}</Text>
             <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 2 }}>
-              When off, night hours are blocked
+              {t('settings.nightFlyingHint')}
             </Text>
           </View>
           <Switch
@@ -121,9 +136,9 @@ export default function SettingsScreen() {
 
         <View style={[styles.settingRow, { borderBottomColor: colors.border }]}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>Hide Drone Presets</Text>
+            <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>{t('settings.hidePresets')}</Text>
             <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 2 }}>
-              Hide built-in DJI presets in the Drone Profiles tab
+              {t('settings.hidePresetsHint')}
             </Text>
           </View>
           <Switch
@@ -134,13 +149,13 @@ export default function SettingsScreen() {
         </View>
 
         {/* UNITS */}
-        <SectionHeader label="Units" colors={colors} />
+        <SectionHeader label={t('settings.units')} colors={colors} />
 
-        <SettingRow label="Temperature" colors={colors}>
+        <SettingRow label={t('settings.temperature')} colors={colors}>
           <SegmentedControl
             options={[
-              { label: '°C', value: 'C' },
-              { label: '°F', value: 'F' },
+              { label: temperatureLabel('C'), value: 'C' },
+              { label: temperatureLabel('F'), value: 'F' },
             ]}
             selected={units.temperature}
             onChange={(v) => setTemperatureUnit(v as TemperatureUnit)}
@@ -148,12 +163,12 @@ export default function SettingsScreen() {
           />
         </SettingRow>
 
-        <SettingRow label="Wind Speed" colors={colors}>
+        <SettingRow label={t('settings.windSpeed')} colors={colors}>
           <SegmentedControl
             options={[
-              { label: 'km/h', value: 'kmh' },
-              { label: 'm/s', value: 'ms' },
-              { label: 'mph', value: 'mph' },
+              { label: windLabel('kmh'), value: 'kmh' },
+              { label: windLabel('ms'), value: 'ms' },
+              { label: windLabel('mph'), value: 'mph' },
             ]}
             selected={units.wind}
             onChange={(v) => setWindUnit(v as WindUnit)}
@@ -161,11 +176,11 @@ export default function SettingsScreen() {
           />
         </SettingRow>
 
-        <SettingRow label="Distance" colors={colors}>
+        <SettingRow label={t('settings.distance')} colors={colors}>
           <SegmentedControl
             options={[
-              { label: 'km', value: 'km' },
-              { label: 'mi', value: 'mi' },
+              { label: distanceLabel('km'), value: 'km' },
+              { label: distanceLabel('mi'), value: 'mi' },
             ]}
             selected={units.distance}
             onChange={(v) => setDistanceUnit(v as DistanceUnit)}
@@ -174,14 +189,14 @@ export default function SettingsScreen() {
         </SettingRow>
 
         {/* DATA & CACHE */}
-        <SectionHeader label="Data & Cache" colors={colors} />
+        <SectionHeader label={t('settings.dataCache')} colors={colors} />
 
         <View style={[styles.infoRow, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>Cache status</Text>
+          <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>{t('settings.cacheStatus')}</Text>
           <Text style={[styles.infoValue, { color: colors.textSecondary }]}>
             {cacheInfo.lastUpdated
-              ? `Updated ${formatCacheTime(cacheInfo.lastUpdated)}`
-              : 'No cache'}
+              ? t('settings.cacheUpdated', { time: formatCacheTime(cacheInfo.lastUpdated) })
+              : t('settings.noCache')}
           </Text>
         </View>
 
@@ -190,14 +205,14 @@ export default function SettingsScreen() {
           onPress={handleClearCache}
         >
           <MaterialCommunityIcons name="delete-sweep-outline" size={18} color="#F44336" />
-          <Text style={[styles.actionLabel, { color: '#F44336' }]}>Clear weather cache</Text>
+          <Text style={[styles.actionLabel, { color: '#F44336' }]}>{t('settings.clearCache')}</Text>
         </TouchableOpacity>
 
         {/* ABOUT */}
-        <SectionHeader label="About" colors={colors} />
+        <SectionHeader label={t('settings.about')} colors={colors} />
 
         <View style={[styles.infoRow, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>Version</Text>
+          <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>{t('settings.version')}</Text>
           <Text style={[styles.infoValue, { color: colors.textSecondary }]}>{appVersion}</Text>
         </View>
 
@@ -207,7 +222,7 @@ export default function SettingsScreen() {
         >
           <MaterialCommunityIcons name="coffee" size={16} color={colors.tabBarActive} />
           <Text style={[styles.actionLabel, { color: colors.tabBarActive }]}>
-            Support my work — Buy me a coffee
+            {t('settings.support')}
           </Text>
         </TouchableOpacity>
 
@@ -217,7 +232,7 @@ export default function SettingsScreen() {
         >
           <MaterialCommunityIcons name="github" size={16} color={colors.tabBarActive} />
           <Text style={[styles.actionLabel, { color: colors.tabBarActive }]}>
-            View source on GitHub
+            {t('settings.source')}
           </Text>
         </TouchableOpacity>
 
@@ -227,7 +242,7 @@ export default function SettingsScreen() {
         >
           <MaterialCommunityIcons name="open-in-new" size={16} color={colors.tabBarActive} />
           <Text style={[styles.actionLabel, { color: colors.tabBarActive }]}>
-            Weather data by Open-Meteo
+            {t('settings.dataBy')}
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -314,6 +329,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   settingLabel: { fontSize: 14, flex: 1 },
+  rowIcon: { marginRight: 10 },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
